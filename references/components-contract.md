@@ -22,6 +22,17 @@ When a component below covers the need, **use it on the first artifact**. Do not
 | Label palette driving a canvas | `LabelPicker` |
 | Image / video / audio / text / PDF / time-series marks | matching `*Canvas` |
 
+### Interactions you cannot test from code: use the component
+Pointer, selection and media code you write yourself is the most common cause of "still broken" follow-ups, because you cannot see it run. These interactions are built and unit-tested in the components; use them instead of writing the handlers, including when you fix a bug in a hand-written version:
+
+| Interaction | Use |
+|---|---|
+| Draw / edit polygons, boxes, keypoints on an image; points that must stay put under zoom and pan | `ImageCanvas` (`tools`), not `<canvas>` / `<svg>` with pointer handlers |
+| Select a text span to label, including inside HTML or nested markup, dialogue, drag-select | `TextCanvas` (`mode` text / html / paragraphs), not `window.getSelection()` / Range offsets |
+| A text field the annotator types into | `TextInput` (local draft, `onCommit`), not an `<input>` / `<textarea>` whose value is region state written on every keystroke |
+| Drag to reorder items | `RankerBoard`, not `draggable` / `onDrop` + `splice` |
+| Several videos or audios that play in sync; frame stepping | `VideoCanvas` / `AudioCanvas` with one `syncGroup` + `MediaTransport`; `VideoCanvas` `frameRate` for frames, not `currentTime` math |
+
 **Escape hatch (only when the user iterates):** Hand-roll or extend beyond these components **only after** a follow-up asks for something the component cannot do (e.g. per-row flag columns RankerBoard does not expose, a novel layout RankerBoard/TaxonomyTree lack). First ship with `TaxonomyTree` + `RankerBoard` (or the matching row above); then `artifact_str_replace` / rewrite for the gap. Do **not** invent a custom ranker/taxonomy on the first pass because plan answers said "filter then rank" or "images".
 
 `EditorUI.Typography` / `Button` / `Badge` are **chrome only** (titles, hints, incidental actions like "Link selected"). Never use them to collect annotation values when an Interface Component exists.
