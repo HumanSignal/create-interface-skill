@@ -90,7 +90,7 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 | `references/time-series-canvas.md` | `interfacesComponentsEnabled: true` | Multi-channel time series with range/instant labeling (classic <TimeSeries> + <TimeSeriesLabels>). |
 | `references/media-transport.md` | `interfacesComponentsEnabled: true` | Classic `sync` groups: one transport and shared playhead for VideoCanvas / AudioCanvas / TimeSeriesCanvas (+ transcripts that follow the audio) via `syncGroup`. |
 | `references/text-canvas.md` | `interfacesComponentsEnabled: true` | Span labeling over plain text, HTML, or dialogue / transcript paragraphs (classic <Text>/<HyperText>/<Paragraphs> + <Labels>): resizable spans, symbol/word/sentence/paragraph granularity, virtualized long documents, transcripts synced to audio/video (syncGroup), author filter, shell-drawn relations. |
-| `references/document-canvas.md` | `interfacesComponentsEnabled: true` | Multi-page PDF / page-image OCR: boxes (rotatable), polygons, PDF text-layer selection (classic OcrLabels) with text auto-fill, per-region transcription, thumbnails and custom side-by-side layouts. |
+| `references/document-canvas.md` | `interfacesComponentsEnabled: true` | Multi-page PDF / page-image OCR: boxes (rotatable), polygons, PDF text-layer selection (classic OcrLabels) with text auto-fill, built-in in-browser OCR for page images and scanned PDFs, per-region transcription, thumbnails and custom side-by-side layouts. |
 | `references/scenarios.md` | `scenariosEnabled: true` | Browser scenario module contract, tools, locators, execution, and behavioral verification. |
 
 5. Read only the `references/reference.md` sections you need (start with

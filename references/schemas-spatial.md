@@ -302,6 +302,18 @@ UI rules for PDF OCR interfaces:
 - Declare every `containerRef` with `useRef(null)` before use in JSX.
 - Do **not** use `<embed type="application/pdf">` — the sandbox CSP blocks plugin/object embeds (`default-src 'none'`). Render PDFs with `window.pdfjsLib.getDocument(url).promise`, then `page.render({ canvasContext, viewport })` on a `<canvas>`. `window.pdfjsLib` is preloaded in the sandbox bundle. Same-origin `/static/interface-agent-assets/…` URLs are fetched via the sandbox fetch bridge (pdf.js cannot fetch them directly from the null-origin iframe due to CORS).
 - Resolve root-relative task URLs with `new URL(path, window.__parentUrl)` when `path` starts with `/`.
+- **OCR in a hand-written Screen (FIT-3672):** `EditorDeps.documentAI.ocr.recognize(source, { textLayer })` reads the text on a page. `source` is a pdf.js page (its text layer when it has text, else OCR of the rendered page, so scanned pages work too), or an image URL, an `<img>`, a `<canvas>` or an `ImageBitmap`. It resolves to `{ source: "text-layer" | "ocr", width, height, text, words, lines }`; each word (a text run for text-layer text) and line has `text`, `confidence` (null for text-layer text), `x` / `y` / `width` / `height` in % of the page (the region `_x` / `_y` space) and `pixels`. `EditorDeps.documentAI.ocr.textInRect(result, { x, y, width, height })` (% of the unrotated page; or `{ points }`) returns the text under a box by the same rules as DocumentCanvas. OCR runs in a Web Worker (English, a few seconds per page, once per page, cached): start it when the page loads without holding the page render for it, keep the promise, and await it when a box is drawn. Guard with `EditorDeps.documentAI?.ocr` (older hosts lack it). It rejects with `error.code` "unavailable" (no OCR in this browser) or "unreadable" (a cross-origin image whose server sends no CORS headers): leave the text empty for the annotator to type. Never call `window.TextDetector` or `window.Tesseract`, load an OCR script from a CDN, or add a "Run OCR" button: none of them work in the sandbox.
+
+```js
+// In the effect that loads the page (a pdf.js page, or the image URL for image tasks):
+const ocr = EditorDeps.documentAI?.ocr;
+pageTextRef.current = ocr ? ocr.recognize(page).catch(() => null) : Promise.resolve(null);
+
+// When a box is drawn (rect = { x, y, width, height } in % of the unrotated page):
+const result = await pageTextRef.current;
+const text = result ? EditorDeps.documentAI.ocr.textInRect(result, rect) : "";
+props.addRegion({ ...newRegion, text });
+```
 - Place the bbox overlay `div` absolutely over the canvas (same wrapper) using `_x/_y/_width/_height` percentages (0–100).
 - Use `<button type="button">` for label pickers. Guard `props.readOnly` before `addRegion` / `updateRegion`. Skip `region.hidden` in overlay renderers.
 
