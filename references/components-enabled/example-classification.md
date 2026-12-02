@@ -105,7 +105,7 @@ function SentimentScreen(props) {
           </EditorUI.Typography>
           <ChoiceGroup
             ariaLabelledBy="sentiment-label"
-            choices={(labels || []).map((l) => ({ value: l.name, background: l.color }))}
+            choices={(labels || []).map((l) => ({ value: l.name, color: l.color }))}
             value={sentiment ? sentiment._value?.choices || sentiment.labels : []}
             choice="single"
             layout="chips"

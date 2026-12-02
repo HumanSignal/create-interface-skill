@@ -11,7 +11,7 @@ Follow these design guidelines so interfaces feel native to Label Studio.
 - **Emerald is the primary accent** — apply it via the `primary` tokens (`bg-primary-surface`, `border-primary-border`) for primary interactive states (selected, active, play buttons), not a raw hex
 - **Fill the canvas** — interfaces should expand to use available space, not float in the center
 - **Don't recreate editor chrome** — no submit buttons, no navigation, no sidebars that duplicate LS panels (the editor already provides those)
-- **No redundant status text** — NEVER show "Selected: X", "Current selection: X", or any text summary of the user's selection. For classification, taxonomy, or any single/multi-choice control, the selected state must be visually obvious from the control styling alone (filled background, accent border, checkmark icon, etc.). Do NOT add a banner, header, or inline text displaying what is selected — that is redundant visual noise.
+- **No redundant status text** — NEVER show "Selected: X", "Current selection: X", or any text summary of the user's selection. For classification, taxonomy, or any single/multi-choice control, the selected state must be visually obvious from the control styling alone (accent border, radio/check indicator, light tint; never a solid label-colour fill). Do NOT add a banner, header, or inline text displaying what is selected — that is redundant visual noise.
 - **Minimal shadows** — only on floating elements (modals, dropdowns)
 - **Monospace for data values** — timestamps, coordinates, IDs, durations
 - **Color-code annotation categories** — saturated color + 10% opacity background variant

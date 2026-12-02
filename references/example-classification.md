@@ -61,11 +61,12 @@ function SentimentScreen(props) {
               disabled={disabled}
               style={{
                 padding: "8px 24px",
-                border: "1px solid " + (isSelected ? color : "var(--color-neutral-border)"),
+                border: "1.5px solid " + (isSelected ? color : "var(--color-neutral-border)"),
+                boxShadow: isSelected ? "0 0 0 3px color-mix(in srgb, " + color + " 16%, transparent)" : "none",
                 borderRadius: 6, fontSize: 13, fontWeight: 600,
                 cursor: disabled ? "default" : "pointer",
-                background: isSelected ? color : "var(--color-neutral-surface)",
-                color: isSelected ? "var(--color-neutral-on-dark-content)" : "var(--color-neutral-content)",
+                background: "var(--color-neutral-background)",
+                color: "var(--color-neutral-content)",
                 opacity: disabled ? 0.6 : 1,
                 transition: "all 0.15s ease",
               }}

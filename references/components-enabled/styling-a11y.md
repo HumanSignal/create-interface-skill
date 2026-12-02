@@ -85,7 +85,7 @@ are NOT** — `className="flex gap-2 bg-neutral-surface"` does nothing in the sa
 ```
 
 ### Annotation category colours (marks only)
-Label, region and choice marks carry the saturated colour that comes from params (`label.color`) or task data — pass it through as `labelColors` / `background`. Never use those colours, or any hex, for page/panel backgrounds, toolbars or body text.
+Label, region and choice marks carry the saturated colour that comes from params (`label.color`) or task data — pass it through as `labelColors` / `color`. On a choice or label it marks the option (dot, selected border, light tint); never fill a selected choice with it. Never use those colours, or any hex, for page/panel backgrounds, toolbars or body text.
 
 ### Layout
 - **Full-canvas**: flex column; content `flex: 1, minHeight: 0`. If you add a toolbar, top bar or header bar, default its height to exactly 42px (`flex: "0 0 42px"`) unless there is a strong domain-specific reason to make it taller.
