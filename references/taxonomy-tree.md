@@ -43,6 +43,6 @@ function TopicScreen(props) {
 (`upsertControlRegion` is the helper from the ChoiceGroup module.)
 
 ### Required for taxonomy / category UIs
-- **Always** mount `TaxonomyTree` for hierarchical **or** flat category selection (one-level `items` is fine). Do **not** render Nature/Space/Climate-style `<button>` chips, `ChoiceGroup` masquerading as a taxonomy, or local `useState` for the selected category when the answer should persist as a `taxonomy` result.
+- **Always** mount `TaxonomyTree` (or `AnswerForm` with `kind: "taxonomy"`) for a task-level hierarchical **or** flat category selection (one-level `items` is fine); use `AnswerForm` when combined with multiple questions, `perRegion`/`perItem`, or conditional gates. Do **not** render Nature/Space/Climate-style `<button>` chips, `ChoiceGroup` masquerading as a taxonomy, or local `useState` for the selected category when the answer should persist as a `taxonomy` result.
 - **Ranker + taxonomy:** compose `TaxonomyTree` + `RankerBoard` in one Screen (filter/tag with taxonomy paths, order items with RankerBoard). Persist `type: "taxonomy"` and `type: "ranker"` regions separately with `"x-ls-type"` on both outputSchema fields.
 - Hand-roll category UI **only** after the user iterates for something TaxonomyTree cannot do.

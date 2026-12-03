@@ -32,7 +32,7 @@ are NOT** — `className="flex gap-2 bg-neutral-surface"` does nothing in the sa
 | Canvas / app background | `--color-neutral-background` |
 | Card / panel / toolbar surface | `--color-neutral-surface` · hover `--color-neutral-surface-hover` · active `--color-neutral-surface-active` · recessed `--color-neutral-surface-inset` |
 | Border / divider / input border | `--color-neutral-border` · bold `--color-neutral-border-bold` |
-| Text | primary `--color-neutral-content` · secondary `--color-neutral-content-subtle` · muted/placeholder `--color-neutral-content-subtlest` · icons `--color-neutral-icon` |
+| Text | primary `--color-neutral-content` · secondary/helper `--color-neutral-content-subtle` · disabled/placeholder only `--color-neutral-content-subtlest` (never for readable body/helper copy — fails WCAG AA contrast) · icons `--color-neutral-icon` |
 | Primary action / selected | `--color-primary-surface` + `--color-primary-surface-content` · subtle fill `--color-primary-background` · text `--color-primary-content` · border `--color-primary-border` / `--color-primary-border-bold` · focus `--color-primary-focus-outline` |
 | Danger / warning / success | `--color-negative-content` · `--color-negative-border` · `--color-negative-background` (same triplet for `warning` and `positive`) |
 | Radius | `--corner-radius-small` · `--corner-radius-smaller` |
@@ -61,7 +61,7 @@ are NOT** — `className="flex gap-2 bg-neutral-surface"` does nothing in the sa
   }}
 >
   <EditorUI.Typography variant="title" size="small" style={{ margin: 0 }}>Labels</EditorUI.Typography>
-  <EditorUI.Typography variant="body" size="smaller" style={{ margin: 0, color: "var(--color-neutral-content-subtlest)" }}>
+  <EditorUI.Typography variant="body" size="smaller" style={{ margin: 0, color: "var(--color-neutral-content-subtle)" }}>
     Pick a label, then draw on the image.
   </EditorUI.Typography>
   <EditorUI.Button type="button" variant="neutral" look="outlined" size="smaller" onClick={linkSelected} disabled={!canLink}>

@@ -28,3 +28,4 @@ function SummaryField(props) {
 }
 ```
 - Commit on `onCommit`, not every keystroke, so undo history stays readable.
+- Use `TextInput` or `AnswerForm` for a single task-level text field; use **`AnswerForm`** for multiple questions, `perRegion`/`perItem` answers, or conditional follow-ups.

@@ -11,12 +11,13 @@ When a component below covers the need, **use it on the first artifact**. Do not
 
 | Annotator need | Use |
 |---|---|
-| Single / multi label classification, sentiment, aspects | `ChoiceGroup` |
-| Star / Likert / numeric score | `RatingControl` |
-| Number or confidence slider | `NumberInput` (`slider`) |
-| Free-text / explanation / notes | `TextInput` (`multiline` when needed) |
-| Date / time | `DateTimeInput` |
-| Hierarchical labels **or** flat category filters for ranking | `TaxonomyTree` (flat list = one-level tree; do not hand-roll button chips) |
+| Multiple questions, `perRegion` / `perItem` answers, or conditional / required fields | `AnswerForm` (**required** whenever any of these apply) |
+| Single task-level classification, sentiment, aspects | `ChoiceGroup` (or `AnswerForm`) |
+| Single task-level star / Likert / numeric score | `RatingControl` (or `AnswerForm`) |
+| Single task-level number or confidence slider | `NumberInput` (`slider`, or `AnswerForm`) |
+| Single task-level free-text / explanation / notes | `TextInput` (`multiline` when needed, or `AnswerForm`) |
+| Single task-level date / time | `DateTimeInput` (or `AnswerForm`) |
+| Hierarchical labels **or** flat category filters for ranking | `TaxonomyTree` (flat list = one-level tree; or `AnswerForm` for a single task-level field; do not hand-roll button chips) |
 | A/B preference | `PairwiseRanker` |
 | Rank / order a list (images, search hits, cards) | `RankerBoard` |
 | Label palette driving a canvas | `LabelPicker` |
@@ -72,7 +73,7 @@ The shell's **Regions panel** paints chips from `region.colors[0]` only — it h
 3. Do **not** force `colors: []` in `parseResults` helpers when labels exist.
 4. `parseResults(results, ctx?)` may receive `{ params }` (same object as `props.params`); build `labelColors` from `ctx?.params` + your defaults so customized ontologies hydrate with the right colors.
 
-Several questions, per-region / per-item answers or conditional follow-ups: use **AnswerForm** (declarative fields, classic perRegion storage and serialization). Value controls (ChoiceGroup, TaxonomyTree, TextInput, NumberInput, DateTimeInput, RatingControl, PairwiseRanker, RankerBoard) use `ControlBaseProps` (no region mutation APIs) and are controlled by `value` / `onChange`. Store their answer as ONE classification region per `fromName` whose `_value` is the complete LS value (`{ choices: [...] }`, `{ text: [...] }`, `{ rating: 4 }`, `{ number: 7 }`, `{ datetime: "2024-01-31" }`, `{ taxonomy: [[...]] }`, `{ selected: "left" }`, `{ ranker: { ... } }`) and `labels: []` (choices also mirror the selection into `labels`).
+A single task-level value control (no `perRegion`, `perItem`, or conditional `when` / `dependsOn` gates) may use **either** its matching standalone control (`ChoiceGroup`, `TaxonomyTree`, `TextInput`, `NumberInput`, `DateTimeInput`, `RatingControl`) **or** `AnswerForm`. Multiple questions, `perRegion` / `perItem` answers, or conditional follow-ups strictly require **AnswerForm** (declarative fields, classic perRegion storage and serialization). Standalone value controls (ChoiceGroup, TaxonomyTree, TextInput, NumberInput, DateTimeInput, RatingControl, PairwiseRanker, RankerBoard) use `ControlBaseProps` (no region mutation APIs) and are controlled by `value` / `onChange`. Store their answer as ONE classification region per `fromName` whose `_value` is the complete LS value (`{ choices: [...] }`, `{ text: [...] }`, `{ rating: 4 }`, `{ number: 7 }`, `{ datetime: "2024-01-31" }`, `{ taxonomy: [[...]] }`, `{ selected: "left" }`, `{ ranker: { ... } }`) and `labels: []` (choices also mirror the selection into `labels`).
 
 **outputSchema ↔ result type:** JSON Schema `integer`/`number` alone maps to LS `number`. Controls that emit a different classic type must set `"x-ls-type"` on that field — e.g. RatingControl → `"x-ls-type": "rating"`, PairwiseRanker → `"pairwise"`, RankerBoard → `"ranker"`, TaxonomyTree → `"taxonomy"` (even when the field is a JSON Schema `array` of paths). Without the marker, preview validation reports `has type "rating" but expected "number"` (or `taxonomy` vs `labels`).
 

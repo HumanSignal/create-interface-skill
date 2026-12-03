@@ -4,7 +4,7 @@
 
 ## Interface Components: AnswerForm
 
-`window.InterfaceComponents.AnswerForm` renders a declarative list of questions with the existing controls (ChoiceGroup, TaxonomyTree, TextInput, RatingControl, NumberInput, DateTimeInput, LabelPicker) and stores every answer in shell regions in exact classic Label Studio shape. **Use it whenever a screen has questions** — task-level classification, per-region answers (classic `perRegion`), per-item answers (classic `perItem`), conditional follow-ups (classic `visibleWhen` / `whenTagName` / `whenLabelValue` / `whenChoiceValue` / `whenRole`) or `required` answers. Do NOT hand-roll `_perRegion` bookkeeping, gating, or validation.
+`window.InterfaceComponents.AnswerForm` renders a declarative list of questions with the existing controls (ChoiceGroup, TaxonomyTree, TextInput, RatingControl, NumberInput, DateTimeInput, LabelPicker) and stores every answer in shell regions in exact classic Label Studio shape. **Required whenever a screen has multiple questions, `perRegion` / `perItem` answers, or conditional follow-ups** (classic `visibleWhen` / `whenTagName` / `whenLabelValue` / `whenChoiceValue` / `whenRole`) or `required` answers. For a single task-level value control (no `perRegion`, `perItem`, or conditional gates), either `AnswerForm` or its matching standalone control (`ChoiceGroup`, `TaxonomyTree`, `TextInput`, `RatingControl`, `NumberInput`, `DateTimeInput`) is valid. Do NOT hand-roll `_perRegion` bookkeeping, gating, or validation.
 
 ### Fields
 `{ name, kind, scope?, toName?, label?, description?, required?, requiredMessage?, options?, choice?, multiple?, when?, props? }`

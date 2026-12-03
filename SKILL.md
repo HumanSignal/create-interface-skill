@@ -75,13 +75,13 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 | `references/label-picker.md` | `interfacesComponentsEnabled: true` | Label palette (classic <Labels>) that drives `activeLabels` / `labelColors` of every canvas. |
 | `references/choice-group.md` | `interfacesComponentsEnabled: true` | Single / multi choice classification (classic <Choices>) serialized as a `choices` result. |
 | `references/taxonomy-tree.md` | `interfacesComponentsEnabled: true` | Searchable taxonomy dropdown or inline tree with virtualized rows and selection badges, serialized as classic taxonomy paths. |
-| `references/text-input.md` | `interfacesComponentsEnabled: true` | Free text / transcription (classic <TextArea>), whole-task or per-region, serialized as `textarea`. |
+| `references/text-input.md` | `interfacesComponentsEnabled: true` | Free text / transcription (classic <TextArea>) for single task-level answers (use AnswerForm for perRegion, perItem, conditional, or multi-question screens), serialized as `textarea`. |
 | `references/number-input.md` | `interfacesComponentsEnabled: true` | Numeric answer (classic <Number>) serialized as a `number` result. |
 | `references/datetime-input.md` | `interfacesComponentsEnabled: true` | Date / time answer (classic <DateTime>) serialized as a `datetime` result. |
 | `references/rating-control.md` | `interfacesComponentsEnabled: true` | Star / Likert / numeric rating (classic <Rating>) serialized as a `rating` result. |
 | `references/pairwise-ranker.md` | `interfacesComponentsEnabled: true` | Side-by-side A/B preference (classic <Pairwise>) serialized as a `pairwise` result. |
 | `references/ranker-board.md` | `interfacesComponentsEnabled: true` | Drag-to-rank list and bucket sorting (classic <Ranker> / <List> + <Bucket>) serialized as `ranker`. |
-| `references/answer-form.md` | `interfacesComponentsEnabled: true` | Declarative questions (task / per-region / per-item) with classic visibleWhen / whenLabelValue gates, required validation and exact LS serialization. |
+| `references/answer-form.md` | `interfacesComponentsEnabled: true` | Required for multi-question, per-region, per-item, or conditional-gated answers (also works for single task-level questions alongside standalone controls). |
 | `references/region-list.md` | `interfacesComponentsEnabled: true` | The shell's Regions panel is the default region list. Add a region / segment list, inspector or search to a Screen only when the user explicitly asks — then build it with RegionList wired to the shell's selection, visibility and delete callbacks; never refuse. |
 | `references/image-canvas.md` | `interfacesComponentsEnabled: true` | Image annotation canvas (classic <Image> + Rectangle/Polygon/Ellipse/KeyPoint/Brush/Bitmask/Vector labels and MagicWand) with LS-exact % geometry and cancellable worker serialization for large masks. |
 | `references/video-canvas.md` | `interfacesComponentsEnabled: true` | Video object tracking and activity labeling in separate timelines with a shared playhead, time scale, and timeline zoom. |
