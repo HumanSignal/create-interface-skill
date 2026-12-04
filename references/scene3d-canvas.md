@@ -6,6 +6,8 @@
 
 Use `geometryReadOnly` when a separate classification workflow owns writes: it blocks object authoring, drag, numeric, precision and keyboard edits without disabling classification or scene navigation. `readOnly` always takes precedence.
 
+**Drop-in or compound Lego composition:** use `<Scene3DCanvas ... />` directly for a turnkey 3D viewport, or compose `<Scene3DCanvas.Root ...>` with `Scene3DCanvas.LayoutBar`, `Scene3DCanvas.Toolbar`, `Scene3DCanvas.ToolRail`, `Scene3DCanvas.Viewport`, `Scene3DCanvas.PrecisionPanel` (dockable inline in a right `EditorUI.WorkspacePane`), and `Scene3DCanvas.Footer` to place 3D controls anywhere in a `SplitWorkspace`.
+
 Access through window.InterfaceComponents.Scene3DCanvas. The controlled regions use type "labels" and _value with x/y/z centre, l/w/h dimensions in metres, yaw/pitch/roll in degrees. Z is up; yaw is measured from +Y toward +X. Pass activeLabels, labelColors, fromName and toName for new cuboids. Do not pass 2D percentage boxes.
 
 - **Pass shell state straight through.** `props.regions` already uses the canonical shape, so filter it to this canvas (`r._toName === TO_NAME`) and pass it as `regions`. Wire `selectedRegionIds={props.selectedRegionIds}`, `onAddRegion={props.addRegion}`, `onUpdateRegion={props.updateRegion}`, `onDeleteRegion={props.deleteRegion}`, `onSelectRegion={(id, opts) => props.selectRegion(id, opts)}` (a `null` id clears the selection).

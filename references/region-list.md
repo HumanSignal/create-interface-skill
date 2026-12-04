@@ -2,7 +2,7 @@
 
 # Interface Components: RegionList
 
-Controlled temporal companions: `RegionList.FilterControls({regions,value,onChange,groupBy,onGroupByChange})` edits a shared filter; `RegionList.TemporalSummary({regions,filter,frameCount,currentFrame,onSeekFrame,maxSamples})` renders occupied-track density with bounded samples. Share the filter with VideoCanvas.regionFilter and grouping with timelineGroupBy. Neither changes canonical annotations. These controls may accompany an existing region list; the shell still owns its primary Regions panel.
+Compact single-line Outliner rows with built-in right-click (`Shift+F10`) context menus for Select/Focus, Hide/Show, Lock/Unlock, Relation, and Delete (respecting `readOnly` and `locked`). Controlled temporal companions: `RegionList.FilterControls({regions,value,onChange,groupBy,onGroupByChange})` edits a shared filter; `RegionList.TemporalSummary({regions,filter,frameCount,currentFrame,onSeekFrame,maxSamples})` renders occupied-track density with bounded samples. Share the filter with VideoCanvas.regionFilter and grouping with timelineGroupBy. Neither changes canonical annotations. These controls may accompany an existing region list; the shell still owns its primary Regions panel.
 
 ## Region lists: the shell's Regions panel by default
 

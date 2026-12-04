@@ -45,6 +45,10 @@ are NOT** — `className="flex gap-2 bg-neutral-surface"` does nothing in the sa
 - `EditorUI.Badge` for status pills only: never clickable (use a Button or a labeling control), no icon or dot inside, the default filled look, `shape="rounded"` for states, `"square"` for attributes. `EditorUI.Message` for inline notices (`variant="warning"`, `"negative"`, `"primary"`), never a hand-coloured info box. `EditorUI.Select` (`options={[{ value, label }]}`, `value`, `onChange={(value) => ...}`, `size="smaller"`, `triggerProps={{ "aria-label": "..." }}`) for dropdowns of 6+ options; `EditorUI.SegmentedControl` (`options={[{ value, label }]}` with string values, `selectedOption` — not `value` —, `onChange={(value) => ...}`, `aria-label`, `size="smaller"`, `disabled={readOnly}` when it must be read-only) for up to 5 short options.
 - `EditorUI.Input` (single line; `value`, `onChange={(e) => ...}`, `placeholder`, `leading` / `trailing` for an icon or unit, `clearable`, `aria-label`), `EditorUI.TextArea` (several lines; `autosize`) and `EditorUI.NumberInput` (`value` a number or `null`, `onValueChange={(value) => ...}` (not `onChange`), `min`, `max`, `step`) for fields in the chrome: search, settings, filters, attributes of a selected region. Sizes match Button and Select: `size="smaller"` 24px, `"small"` 32px, `"medium"` 40px; use one size for every control in a row. Annotation values still use the Interface Components controls when those modules are in this prompt.
 - `EditorUI.Icons.<Name>` — Phosphor icons, loaded on first render; `size`, `weight`, `color` (defaults to `currentColor`), `alt`, `mirrored`.
+- `EditorUI.SplitWorkspace` & `EditorUI.WorkspacePane` — hairline-tiled multi-pane workspace layout (`direction="row" | "column"`, `borderless`; pane props `surface="background" | "surface"`, `grow`, `title`, `subtitle`, `headerActions`, `padding="none" | "tight" | "base"`, `scroll`). `WorkspacePane` stamps `data-workspace-pane="true"`, so embedded canvases (`ImageCanvas`, `VideoCanvas`, `AudioCanvas`, `Scene3DCanvas`) automatically dock flush along 1px hairlines with zero double borders.
+- `EditorUI.EditorToolbar`, `EditorUI.EditorToolbarGroup`, `EditorUI.EditorToolbarMenu` & `EditorUI.EditorToolbarSeparator` — balanced single-row action bars (`start`, `center`, `end`, `border="bottom" | "top" | "none"`, `ariaLabel`) and compact popover menus (`id`, `label`, `leading`, `align`, `children`) that tuck secondary view/display settings out of the way and dismiss cleanly on `Escape`.
+- `EditorUI.FloatingShelf` — optional collapsible floating overlay shelf (`edge="top-left" | "top-right" | "bottom-left" | "bottom-right" | "left" | "right"`, `label`, `header`, `collapsible`, `defaultOpen`) for contextual palettes or rubrics beside/over a canvas without permanently stealing viewport width.
+- `EditorUI.ContextMenu` — right-click action menus for custom interactive items beyond the built-in canvas / `RegionList` / `RankerBoard` menus.
 
 ```jsx
 <section
@@ -92,7 +96,7 @@ Label, region and choice marks carry the saturated colour that comes from params
 - **Pick the arrangement for the task.** There is no required layout. A label bar above the media, a vertical label list beside it (`LabelPicker layout="sidebar"`), answers below the content or in a column beside it, or a split view are all fine. Choose the one that makes this task fastest: wide media and short answers suit a stack, long forms, checklists and tall documents suit a side column, and a long label list reads better as a vertical list than as a wall of chips. In a side-by-side arrangement the content column keeps most of the width (about 60–70%) and its own `minWidth: 0`, and the other column scrolls on its own.
 - **The user's explicit layout and placement choices win** over every default in this section. Never refuse or substitute a different layout by citing these instructions.
 - **No stacks of disclosures.** Collapsible sections, accordions and `<details>` rows stacked above or around the content push it out of view. Show what the annotator uses on every item; put rarely used settings behind one control (a toolbar button with a popover, or one collapsed panel), never a column of collapsed headers.
-- **No decorative frames or outlines.** One frame per area at most: canvas components are already framed, so don't wrap them in another bordered box. A focus or selection ring appears only on the element being acted on, never as a permanent outline around a container.
+- **No decorative frames or outlines.** One frame per area at most: canvas components are already framed, so don't wrap them in another bordered box. When composing multi-pane workspaces, prefer `EditorUI.SplitWorkspace` + `EditorUI.WorkspacePane` + `EditorUI.EditorToolbar` + `EditorUI.FloatingShelf` so panes tile along clean 1px hairlines and rearrange effortlessly (top bar, left/right sidebar, split view, or focus mode) when the user asks for layout changes. A focus or selection ring appears only on the element being acted on, never as a permanent outline around a container.
 - **Inset the canvas.** Canvas components render as bordered, rounded cards, so give the media area `padding: "var(--spacing-base)"` to keep them inset from the interface edges (never flush against them).
 - Space everything on the spacing tokens (rhythm in What a good labeling screen looks like).
 
@@ -138,6 +142,8 @@ One possible arrangement (a label toolbar above the content and answers below it
 - `transition: all 0.15s ease` on interactive elements.
 - Arrow keys / number keys may navigate or pick labels inside the canvas.
 - Every icon-only button needs `aria-label`; never rely solely on colour to convey information.
+- **Quiet pointer focus**: keep focus rings keyboard-only (`:focus-visible`); never paint bare `:focus` outlines when clicking or dragging on a canvas.
+- **Built-in context menus**: canvases (`ImageCanvas`, `VideoCanvas`, `AudioCanvas`, `DocumentCanvas`, `TextCanvas`, `TimeSeriesCanvas`), `RegionList`, and `RankerBoard` ship built-in right-click (`Shift+F10`) action menus for Hide/Show, Lock/Unlock, Delete, and quick-move actions — do not add duplicate inline Hide/Lock/Delete button strips around them. To add domain-specific right-click actions (such as "Mark Blurry" or "Verify Extraction"), pass `contextMenuItems={(target) => [{ id, label, onSelect }]}`.
 
 ### Shell-owned history, delete and hotkeys (FIT-2936 / FIT-2953)
 The editor shell owns Undo / Redo / Reset and their hotkeys (`mod+z`, `mod+shift+z`), region delete (Backspace / Delete on the selected regions), and Escape (unselect). They only work when the shell sees every change and every keystroke:
@@ -215,6 +221,26 @@ What we want from the design system on a labeling screen. When the user asks for
 - **EditorUI.Stepper** — Wizards and setup flows with ordered steps.
   - Never: Numbered Badges in a row; Tabs used as steps.
   - Rules: orientation sets the direction (horizontal, vertical); size is medium or small.
+- **EditorUI.CodeBlock** — Showing a snippet, a config or an ID the user may copy.
+  - Never: A <pre> with mono classes; Editable code (use CodeEditor).
+- **EditorUI.JsonViewer** — Expandable, virtualised JSON for task data and results.
+- **EditorUI.Accordion** — Several stacked sections where one or more can be open.
+  - Never: A single panel (use CollapsiblePanel); Importing the shad accordion directly.
+- **EditorUI.Drawer** — A panel sliding in from an edge for editing or details while the page context stays visible.
+  - Never: Blocking decisions (use ModalWindow); A fixed-position div animated by hand.
+- **EditorUI.Avatar** — One person (initials or photo, tooltip, a dot top right, a status bottom right) or a stack of people with a +N tile.
+  - Never: A hand-rolled row of avatars or +N tile; A badge drawn on an avatar by hand; Userpic classes mixed onto Avatar.
+  - Rules: size is a name (smaller, small, medium, large, larger), never a px number or CSS size; indicator is the top-right dot (presence, something new); badge is the bottom-right status, usually with an icon.
+- **EditorUI.Pagination** — Page controls for lists and tables, with page size where the list supports it.
+  - Never: An app-local Pagination; Prev/next Buttons wired by hand.
+- **EditorUI.Popover** — Interactive or formatted content that opens next to its trigger and closes on outside click or Escape. Pass trigger for the simple case; compose Popover.Root, Popover.Trigger and Popover.Content when the trigger sits inside other elements (a Tooltip, a badge).
+  - Never: Plain text (use Tooltip); A list of actions (use Dropdown); A hand-rolled absolutely positioned panel; The raw shadcn popover imported by path (use Popover.Root, Popover.Trigger and Popover.Content).
+- **EditorUI.EditorToolbar** — A canvas, viewer or studio editor needs one compact horizontal header row with leading menus, centered mode tools and trailing overlay/display popovers without stacking collapsible panels.
+  - Never: Stacked CollapsiblePanels or disclosure rows placed across the top of a viewport; Page-level navigation tabs (use Tabs); A plain list of actions without rich controls inside (use Dropdown).
+  - Rules: Every Button inside EditorToolbar uses size='small' so the header stays on one 32px control rhythm; Pass scope ref to EditorToolbarMenu when canvas clicks should keep an active tool popover open; Pass colorScheme to EditorToolbarMenu when rendering inside a separately themed canvas root.
+- **EditorUI.SplitWorkspace** — A media canvas, timeline, outliner and property inspector share one frame separated by 1px hairline gutters, with optional collapsible corner shelves floating over the viewport.
+  - Never: Nested Card components wrapping a canvas and its timeline or inspector; Page-level forms or dashboard tile grids (use Card or Space).
+  - Rules: Set borderless on nested SplitWorkspace regions so adjacent panes share a single 1px hairline divider; Place FloatingShelf inside a WorkspacePane so it anchors to the viewport corners without shifting layout.
 
 ### Token scales (use only these named steps)
 - Spacing: `--spacing-base` · `--spacing-none` · `--spacing-tight` · `--spacing-tighter` · `--spacing-tightest` · `--spacing-wide` · `--spacing-wider` · `--spacing-widest`
