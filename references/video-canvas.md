@@ -31,7 +31,7 @@ Playback and precise editing:
 - Existing geometry, group transforms, keyframe/lifespan controls, activity gestures and numeric ranges route extended tracks through one atomic authoring plan. Mixed legacy/temporal groups are preflighted together, protected/invalid members reject the operation, and changes preserve temporal values outside removed occupancy. Geometry corrections stamp manual provenance while boundary samples retain their derivation. Legacy-only callbacks retain their previous contract. New track creation remains legacy unless a composing Interface supplies the explicit temporal contract.
 
 - `VideoCanvas.MaskTools` takes `source` frame metadata, field bindings/labels, optional readable `frameProvider`, and width/height for new tracks. Sparse frame masks use exact LS RLE alpha bytes and a 64 MiB default decoded LRU cache; `cacheBudgetBytes` can lower that limit. A separate 64 MiB working-alpha budget bounds stroke/threshold/overlap allocations before fetching or decoding; `workingBudgetBytes` can lower it. Encoded payloads and browser video/RGBA surfaces are outside these two alpha budgets. Brush, erase and threshold edits are frame-scoped and apply one host transaction per stroke. Overlap policies are allow, exclude and overwrite (exclusive is a backward-compatible alias). Hidden/locked conflicts remain protected. Move, current-frame combine and RGB/HSV eyedropper thresholding are available. Explicit bounded signed-distance interpolation uses Preview/Apply or the timeline chain button, preserves authored/empty anchors and adds presence only inside the selected interval; it is not model tracking. Pixel-dependent thresholding requires a readable provider. Codec workers terminate on unmount/source changes. The Interface still owns Undo, saving and canonical regions.
-- `VideoCanvas.GeometryTools` takes `binding, fromName, toName, labels` and optional `poseSchema: { jointIds, edges }`. Enable `videovector` explicitly in temporalSupport. Draw polygon/polyline vertices, drag ellipse bounds or place keypoints/skeleton joints; finish applies one host transaction. Handles and numeric fields edit the displayed frame. Insert/delete vertices, replace a single boundary, transform whole shapes and resize/rotate ellipses; invalid multipart/hole topology rejects. Reviewed bounded polygon resampling bridges differing vertex counts while preserving original samples and gaps. Stable vertex/joint IDs, missing and occluded joints, linear/hold/keyframe-only policies and unknown result metadata survive serialization. `videovector.value.sequence` contains `{frame, geometry}` samples plus versioned temporal metadata. Bounds follow allowDrawingOutside; read-only/stale/unsupported edits fail closed.
+- `VideoCanvas.GeometryTools` takes `binding, fromName, toName, labels` and optional `poseSchema: { jointIds, edges }`. Enable `videovector` explicitly in temporalSupport. Build `binding` from the loaded video with the VideoTimebase pattern below; never hardcode its frameCount. Draw polygon/polyline vertices, drag ellipse bounds or place keypoints/skeleton joints; finish applies one host transaction. Handles and numeric fields edit the displayed frame. Insert/delete vertices, replace a single boundary, transform whole shapes and resize/rotate ellipses; invalid multipart/hole topology rejects. Reviewed bounded polygon resampling bridges differing vertex counts while preserving original samples and gaps. Stable vertex/joint IDs, missing and occluded joints, linear/hold/keyframe-only policies and unknown result metadata survive serialization. `videovector.value.sequence` contains `{frame, geometry}` samples plus versioned temporal metadata. Bounds follow allowDrawingOutside; read-only/stale/unsupported edits fail closed.
 - `frameMetadata` accepts the successful value from `VideoCanvas.createFrameMetadataAdapter({binding,timestamps,pixelAccess})`. Timestamp starts are media-relative and the final frame ends at duration. With supplied metadata, seeks and selected playback use its intervals. The controller exposes requestedFrame, framePresentation and frameMetadataError; requestVideoFrameCallback observations distinguish the decoded frame from the requested destination. Browsers without that API use the media clock. Invalid metadata does not silently become CFR.
 - `VideoCanvas.Suggestions` takes a host provider, taskId, source metadata, field bindings and labels. Discover/predict/progress/cancel/retry stay transient; point/box prompts and previews only mutate canonical results on explicit acceptance through one transaction. Manual frames are protected unless overwrite is explicitly enabled. Providers own ML, credentials and pixel extraction. Acceptance supports rectangles, vectors and exact-frame RLE masks on compatible CFR/timestamp sources. Mask outputs must match actual media dimensions; unknown outputs stay disabled. Optional createCodec supplies an owned mask preview codec. All model execution remains provider-owned.
 - `VideoCanvas.ReviewMarkers` takes host `comments, sourceBinding, onFocusComment` and optional `referenceEditingSupported`. It navigates exact frame/range anchors and reports ambiguous/orphaned references. Anchor edits use the existing atomic host transaction; comment text, discussion and resolution stay in the existing Comments panel. The host must opt into temporal reference persistence on existing save callbacks.
@@ -110,6 +110,68 @@ function TrackingScreen(props) {
   );
 }
 ```
+
+### Polygons and ellipses: build the temporal binding from the loaded video (FIT-3805)
+
+Polygon, polyline, ellipse, keypoint and skeleton tracks (`videovector`) always use the temporal contract. Without a binding whose `frameRate`/`frameCount` match the displayed video, every drawing tool stays disabled ("Supply temporalBinding or authoritative frame metadata before creating temporal tracks"). The task video's length is unknown when you write the Screen, so never hardcode `frameCount`: copy this pattern. A child of `<VideoCanvas>` reads `fps`/`framesCount` from `VideoCanvas.useController()` and passes them up; the binding stays `null` (tools disabled) until the video metadata has loaded. Pass the same binding to the root `temporalBinding` and to `geometry.binding`.
+
+```jsx
+// Reports the loaded video's timebase; framesCount is 0 until metadata loads.
+function VideoTimebase({ onChange }) {
+  const { fps, framesCount } = window.InterfaceComponents.VideoCanvas.useController();
+  React.useEffect(() => {
+    onChange(framesCount > 0 ? { fps, framesCount } : null);
+  }, [fps, framesCount]);
+  return null;
+}
+
+function VideoVectorScreen(props) {
+  const VideoCanvas = window.InterfaceComponents.VideoCanvas;
+  const [activeLabels, setActiveLabels] = React.useState(["Person"]);
+  const [timebase, setTimebase] = React.useState(null);
+  // sourceId: toName + item index. Never the src URL: presigned URLs change on every load.
+  const binding = React.useMemo(
+    () => timebase && {
+      sourceId: "video#0",
+      timebase: { kind: "cfr", frameRate: timebase.fps, frameCount: timebase.framesCount },
+    },
+    [timebase],
+  );
+  return (
+    <VideoCanvas
+      src={getField(props.task.data, props.params?.videoField || "video") || ""}
+      frameRate={props.params?.frameRate || 25}
+      regions={(props.regions || []).filter((r) => r._toName === "video")}
+      selectedRegionIds={props.selectedRegionIds}
+      activeLabels={activeLabels}
+      fromName="vectors"
+      toName="video"
+      readOnly={props.readOnly}
+      hotkeys={props.hotkeys}
+      mutationRevision={props.mutationRevision}
+      applyRegionTransaction={props.applyRegionTransaction}
+      temporalSupport={{ versions: [1], resultTypes: ["videorectangle", "videovector"] }}
+      temporalBinding={binding || undefined}
+      onAddRegion={props.addRegion}
+      onUpdateRegion={props.updateRegion}
+      onDeleteRegion={props.deleteRegion}
+      onSelectRegion={(id, opts) => props.selectRegion(id, opts)}
+    >
+      <VideoTimebase onChange={setTimebase} />
+      <VideoCanvas.Tools
+        geometry={binding ? { binding, fromName: "vectors", toName: "video", labels: activeLabels } : undefined}
+      />
+      <VideoCanvas.Stage />
+      <VideoCanvas.Timeline />
+    </VideoCanvas>
+  );
+}
+```
+
+- Keep `mutationRevision` + `applyRegionTransaction`: temporal tracks are created through one host transaction.
+- List every result type the tools create in `temporalSupport.resultTypes` (`videorectangle` for the rectangle tool, `videovector` for polygons/ellipses).
+- For several videos, give each its own `sourceId` (`"<toName>#<itemIndex>"`) and binding. Do not pass `frameMetadata` unless you have an authoritative timestamp table.
+- Saved tracks keep this binding; reloading the same video yields the same fps/frameCount, so they stay editable.
 
 For custom layouts, compose `VideoCanvas.Toolbar`, `VideoCanvas.Viewport`, `VideoCanvas.TimelineControls`, `VideoCanvas.ObjectTimeline`, and `VideoCanvas.ActivityTimeline` inside the same `VideoCanvas.Root`. Render shared timeline controls once. All members use that root's playhead and timeline viewport. In a custom composition, conditionally render the members to control visibility; the root's showTimeline/showObjectTimeline/showActivityTimeline props configure only its default layout.
 
