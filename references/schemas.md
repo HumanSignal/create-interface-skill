@@ -162,6 +162,7 @@ Rules for conditional fields:
 - Use a meaningful key name that indicates parent context (e.g. `hardware_subType` or `hardwareType`)
 - `dependsOn.field` MUST reference another property key in outputSchema
 - `dependsOn.paramKey` MUST match the `key` of the parent label that triggers the child; use an array for multiple triggers
+- When the child shows once ANY parent option is picked (whatever options the project configures), use `dependsOn: { field: "category", any: true }` instead of `paramKey`
 - In `paramsSchema`, parent labels MUST include stable `key` properties so child controls know which parent value triggers them
 - In `getResults`, return an AnnotationResult for each active conditional field that has a selected value
 - In `parseResults`, ignore null/empty conditional values — do not convert them to regions
