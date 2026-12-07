@@ -18,7 +18,7 @@ const fallbackFps = Math.max(1, Number(props.params?.fps) || 24);
 const [detectedFps, setDetectedFps] = useState(null);
 const fps = Math.max(1, Number(detectedFps) || fallbackFps);
 const frameCountRef = useRef(1);
-const desiredFrameRef = useRef(1); // FIT-2892: user seek intent (region click, scrub, etc.)
+const desiredFrameRef = useRef(1); // user seek intent (region click, scrub, etc.)
 const [currentFrame, setCurrentFrame] = useState(1);
 
 // Keep desiredFrameRef in sync whenever the annotator seeks (region select, timeline, next/prev).
@@ -32,7 +32,7 @@ function seekToFrame(frame) {
 // On loadedmetadata (inside an effect/handler — not top-level during paramsSchema extract):
 EditorDeps.video.probeFrameRate(video, { fallbackFps }).then((result) => {
   if (result.detected) setDetectedFps(result.fps);
-  // FIT-2892: re-apply user seek after probe restores its startTime snapshot
+  // Re-apply user seek after probe restores its startTime snapshot
   const target = desiredFrameRef.current;
   if (video && Number.isFinite(target)) {
     video.currentTime = (Math.max(1, target) - 1) / Math.max(1, Number(result.fps) || fallbackFps);

@@ -41,6 +41,7 @@ The code will be evaluated at runtime with `React` available as a global. It MUS
 - **No import/export statements** — React and its hooks are available as globals
 - **JSX is allowed** — it will be transpiled automatically
 - **The last statement must be an object literal** — the dynamic screen module (see below)
+- **No internal ticket references** — users read this code: never copy the ticket keys these instructions cite (e.g. `(FIT-1234)`) into comments, strings or scenario names
 
 The code is evaluated as a function body with `React`, `useState`, `useRef`, `useEffect`, `useCallback`, `useMemo`, and `getField` available as parameters. The return value is the last expression.
 
@@ -187,7 +188,7 @@ props.params        — Record<string, any> (configuration from paramsSchema, me
 props.addRegion(region)        — add a new region
 props.updateRegion(id, patch)  — update region fields
 props.deleteRegion(id)         — remove a region
-props.selectRegion(id, options?) — select a region; pass `{ additive: true }` (Ctrl/Cmd+click) to multi-select / toggle (FIT-2748). **Do not** call `selectRegion` from both `onPointerDown` and `onClick` on the same region — the second additive call toggles the region off (FIT-2827). Prefer selecting once in pointerdown (e.g. `startEditing`) and omit a redundant `onClick` select. The shell also suppresses duplicate additive selects within ~500ms and preserves a multi-selection when exclusively re-clicking an already-selected member so group move works.
+props.selectRegion(id, options?) — select a region; pass `{ additive: true }` (Ctrl/Cmd+click) to multi-select / toggle. **Do not** call `selectRegion` from both `onPointerDown` and `onClick` on the same region — the second additive call toggles the region off. Prefer selecting once in pointerdown (e.g. `startEditing`) and omit a redundant `onClick` select. The shell also suppresses duplicate additive selects within ~500ms and preserves a multi-selection when exclusively re-clicking an already-selected member so group move works.
 props.relationLinkingSource  — region id the shell is linking from, or null
 props.setRelationLinkingSource(id | null) — start/cancel shell relation linking (use this for "Create relation")
 props.addRelation(relation)    — low-level; ignored for an existing ordered pair. Prefer setRelationLinkingSource

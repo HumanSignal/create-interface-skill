@@ -86,7 +86,7 @@ function AudioTimeSpanScreen(props) {
   );
 }
 
-/** Content-only row — shell adds Lock/Hide (FIT-2246). */
+/** Content-only row — shell adds Lock/Hide. */
 function OutlinerItem(props) {
   const { region, index, selectedRegionIds, selectRegion } = props;
   const isSelected = selectedRegionIds?.has(region.id);
@@ -123,7 +123,7 @@ function OutlinerItem(props) {
   );
 }
 
-/** Content-only details — shell adds Lock/Hide/Delete (FIT-2246). No Delete Span button here. */
+/** Content-only details — shell adds Lock/Hide/Delete. No Delete Span button here. */
 function InfoViewer(props) {
   const { region, updateRegion, readOnly, params } = props;
   if (!region) return <div style={{ padding: "var(--spacing-base)", opacity: 0.7 }}>Select an audio span.</div>;

@@ -38,7 +38,7 @@ function formatBox(region) {
   return fmt(x) + ", " + fmt(y) + " · " + fmt(width) + " × " + fmt(height) + "%";
 }
 
-/** Content-only row — shell adds Lock/Hide (FIT-2246). */
+/** Content-only row — shell adds Lock/Hide. */
 function OutlinerItem(props) {
   const { region, index } = props;
   const label = (region.labels || [])[0] || "Unlabeled";

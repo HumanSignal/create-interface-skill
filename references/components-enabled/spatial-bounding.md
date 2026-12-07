@@ -52,7 +52,7 @@ Shapes made of points (polylines / `vectorlabels`, polygons, keypoints) must be 
 Copy these helpers unchanged (above the screen component), then wire them as shown below:
 
 ```js
-// FIT-2940 point-editing helpers — copy unchanged.
+// Point-editing helpers — copy unchanged.
 const clampPct = (n) => Math.min(100, Math.max(0, Number(n) || 0));
 
 /** Client px -> % of the element that exactly covers the image / video frame. */

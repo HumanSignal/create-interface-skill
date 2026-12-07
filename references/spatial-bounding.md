@@ -52,7 +52,7 @@ Shapes made of points (polylines / `vectorlabels`, polygons, keypoints) must be 
 Copy these helpers unchanged (above the screen component), then wire them as shown below:
 
 ```js
-// FIT-2940 point-editing helpers — copy unchanged.
+// Point-editing helpers — copy unchanged.
 const clampPct = (n) => Math.min(100, Math.max(0, Number(n) || 0));
 
 /** Client px -> % of the element that exactly covers the image / video frame. */
@@ -403,7 +403,7 @@ A bitmask screen with only Bitmask / Eraser buttons is incomplete. Use icon butt
 Copy these helpers unchanged (above the screen component):
 
 ```js
-// FIT-3066 image navigation helpers — copy unchanged.
+// Image navigation helpers — copy unchanged.
 const VIEW_MIN_SCALE = 0.1;
 const VIEW_MAX_SCALE = 20;
 const VIEW_ZOOM_STEP = 1.25;
@@ -580,7 +580,7 @@ function onViewportPointerDownCapture(e) {
 }
 
 function onViewportPointerDown(e) {
-  // Shapes and vertex handles (FIT-2940, `data-point-edit`) select / drag themselves: never select or paint twice.
+  // Shapes and vertex handles (`data-point-edit`) select / drag themselves: never select or paint twice.
   if (e.target.closest?.("[data-point-edit]")) return;
   const point = clientToNatural(mediaRef.current, e.clientX, e.clientY, natural.width, natural.height);
   if (!point) return;
@@ -612,7 +612,7 @@ function onViewportPointerDown(e) {
 </div>
 ```
 
-- Map every pointer event with `clientToNatural(mediaRef.current, …)` (or the FIT-2940 `toPercentIn(mediaRef.current, …)`). `getBoundingClientRect()` already includes the zoom and pan, so never divide by the un-zoomed fitted size — strokes would land in the wrong place after zooming.
+- Map every pointer event with `clientToNatural(mediaRef.current, …)` (or the point-editing `toPercentIn(mediaRef.current, …)`). `getBoundingClientRect()` already includes the zoom and pan, so never divide by the un-zoomed fitted size — strokes would land in the wrong place after zooming.
 - Pan runs in the capture phase and stops propagation, so a shape under the pointer never drags while panning. Give every shape / handle that has its own `onPointerDown` the `data-point-edit` attribute so the viewport skips it (no double select, no stroke on a shape).
 - Pass `maxScale` to every zoom call: the 100% preset of a very large image needs more than 20x the fitted view.
 - Let the toolbar wrap (`flexWrap: "wrap"`): the labeling panel is narrow, and a single-row toolbar (or a fixed toolbar `height`) clips the zoom presets out of view.

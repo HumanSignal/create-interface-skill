@@ -31,7 +31,7 @@ Rules:
 ### Drop-in replacements (migrate existing Screens)
 
 ```js
-// BAD — undercounts until Play (FIT-2855)
+// BAD — undercounts until Play
 const frameCount = Math.max(1, Math.ceil(duration * fps));
 
 // GOOD — covers annotation frames immediately
@@ -50,7 +50,7 @@ if (video.paused && typeof video.requestVideoFrameCallback === "function") {
   video.play?.().then(() => video.pause?.()).catch(() => {});
 }
 
-// BAD — probe finishes and restores startTime; mid-load region seek snaps back to frame 1 (FIT-2892)
+// BAD — probe finishes and restores startTime; mid-load region seek snaps back to frame 1
 EditorDeps.video.probeFrameRate(video, { fallbackFps }).then((result) => {
   if (result.detected) setDetectedFps(result.fps);
 });
