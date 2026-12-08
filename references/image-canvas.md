@@ -388,3 +388,9 @@ function MainAndReferenceScreen(props) {
 - Do NOT render one ImageCanvas per image with its own toolbar and tool state; use the group.
 - Composed children replace the default layout, so always include `<ImageCanvas.Group.Toolbar />` next to `ImageCanvas.Group.Pager` / `ImageCanvas.Group.Items` — a pager without it leaves annotators with no Pan / Zoom / Fit (FIT-3082). Classification over images uses the group too: pass `tools={[]}` when nothing is drawn.
 - Do NOT filter regions to the first view; pass every view's regions — the group scopes them per item.
+
+### Lightweight image display & pan/zoom viewer: `ImageCanvas.Viewer`
+
+Use `<ImageCanvas.Viewer imageUrl={url} ... />` (also accepts `src` as an alias) when a Screen only needs to display or inspect an image without annotation tools:
+- `interactive={false}`: zero-baggage framed `<img>` display (`fit="contain" | "cover"`, optional `aspectRatio`, `caption`, `overlay`, `onClick` for lightboxes, `fileResolverTemplate`), with no toolbar, focus ring, or minimum height.
+- `interactive={true}` (default): mounts `ImageCanvas.Root` in read-only pan/zoom mode with `controls="floating"` (compact bottom-right Fit / 100% / zoom HUD, plus Shift+1/Shift+2), `"toolbar"`, or `"none"`, with zero drawing chrome.

@@ -131,7 +131,8 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
   yourself (pdf.js on a canvas, `<img>`, `<video>`). Google Docs deep-links only to headings
   (`#heading=h.…`) and bookmarks (`#bookmark=id.…`).
 - **Sample data.** Keep `task.json` compact and use the exact `default` task-data paths from every
-  `dataField` in `paramsSchema` / `inputSchema`.
+  `dataField` in `paramsSchema` / `inputSchema`. `task.json` must be the raw `task.data` object (top-level keys
+  like `"prompt"`, `"images"`), never wrapped in `{ "data": ... }`.
 - **Saving to Label Studio.** Create or update the interface **only** with
   `label-studio-sdk interface sync <dir> --title "<Title>" --publish` (new interface; add `--workspace <id>`
   when needed) or `label-studio-sdk interface sync <dir> --message "<change>"` (existing one, tracked by the

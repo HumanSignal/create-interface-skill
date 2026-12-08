@@ -57,9 +57,10 @@ The code is evaluated as a function body with `React`, `useState`, `useRef`, `us
 ## Two-Phase Creation Protocol
 
 1. Write the dynamic screen module in the first turn.
-2. After the code passes validation, call **generate_sample_data** with a `sample_data` object keyed by every `dataField` `default` task path (matching `dataType`).
-   On a follow-up edit, call it only when the user asks for different data or the edit adds or changes a `dataField`. Otherwise the preview keeps the data the user is working with (an attached sample, their Input edits, data asked for earlier): never trim, restructure or replace it.
-3. Use approved `/static/interface-agent-assets/...` paths from the system prompt for media examples.
+2. When the user attaches or pastes a task JSON sample, it is already loaded and locked in Preview verbatim — do NOT call **generate_sample_data** to trim arrays (e.g. point clouds) or swap user-provided URLs for `/static/interface-agent-assets/...`. Adapt the code to the user's sample fields and values instead.
+   Otherwise (when no user sample is attached or edited), after the code passes validation, call **generate_sample_data** with a `sample_data` object keyed by every `dataField` `default` task path (matching `dataType`).
+   On a follow-up edit, call it only when the user explicitly asks for new synthetic data or the edit adds or changes a `dataField`. Otherwise the preview keeps the data the user is working with (an attached sample, their Input edits, data asked for earlier): never trim, restructure or replace it.
+3. Only use `/static/interface-agent-assets/...` paths from the system prompt when inventing synthetic sample data from scratch — never to replace user-supplied URLs.
 
 Before calling artifact_create, artifact_str_replace, or artifact_rewrite, mentally verify:
 
@@ -124,7 +125,7 @@ Before calling artifact_create, artifact_str_replace, or artifact_rewrite, menta
 
 - **Links open through the host, https only.** `<a href="https://…" target="_blank" rel="noopener noreferrer">` and `window.open(url)` open a new tab for `https://` URLs and app paths (`/projects/…`). `http://`, `javascript:`, `data:` and `blob:` URLs never open. `window.open` always returns `null`; that is not "popup blocked".
 - **Only on a real click.** Call `window.open` first thing in the click handler, before any `await` / `.then`. Opens from render, effects, timers or after a slow async step are dropped silently. If the URL needs fetching, fetch it beforehand and render a link.
-- **No external embeds.** An `<iframe>` inside the screen inherits the sandbox (no origin, cookies, popups or PDF plugin), so Drive / Docs previews, document viewers, video players and `<iframe src="….pdf">` do not load. Render the task's own files with Interface Components: PDFs and page images with `DocumentCanvas`, images with `ImageCanvas`, audio with `AudioCanvas`, video with `VideoCanvas`. There is no built-in viewer for external web pages, Office files or Google Docs: show an https link plus a copy-link button (`window.__lsCopyToClipboard?.(url)`).
+- **No external embeds.** An `<iframe>` inside the screen inherits the sandbox (no origin, cookies, popups or PDF plugin), so Drive / Docs previews, document viewers, video players and `<iframe src="….pdf">` do not load. Render the task's own files with Interface Components: PDFs and page images with `DocumentCanvas`, images with `ImageCanvas`, audio with `AudioCanvas`, video with `VideoCanvas`. There is no built-in viewer for external web pages, Office files or Google Docs: show an https link plus a copy-link fallback when allowed (`window.__lsCopyToClipboard?.(url)`). Check `window.__lsClipboardAllowed !== false` before enabling a copy button (or hide the copy action / show selectable text when `window.__lsClipboardAllowed === false`), and handle `window.__lsCopyToClipboard?.(url)` rejection gracefully since organization `allowed_iframe_permissions` defaults clipboard writes to off.
 - **Media from task data.** Load media from task data URLs (`getField(props.task.data, …)`; cloud storage URLs are proxied for the sandbox) or `/static/interface-agent-assets/…`. Never hard-code media from other origins or `http://`.
 - When the user says a link, embed or file does nothing, or pastes console errors about blocked content, state this limit in one sentence and switch to the patterns above instead of retrying variations.
 

@@ -4,9 +4,34 @@
 
 ## Interface Components: RankerBoard
 
-`window.InterfaceComponents.RankerBoard` replaces classic `<Ranker>` (+ `<Bucket>`). Props: `items` ({ id, title, body? }[]), `buckets` (optional { name, title? }[] — omit for one ranked list), `value` (exactly LS `value.ranker`: bucket/list name → ordered item ids), `onChange(ranker)`, `readOnly`. Drag and keyboard (Space to grab, arrows to move) both reorder.
+`window.InterfaceComponents.RankerBoard` replaces classic `<Ranker>` (+ `<Bucket>`). Props: `items` ({ id, title, body?, imageUrl? }[]), `buckets` (optional { name, title? }[] — omit for one ranked list), `name` (rank-only column key; defaults to `fromName` e.g. `"rank"`, **never** `toName`), `value` (exactly LS `value.ranker`: bucket/list name → ordered item ids), `onChange(ranker)`, `renderItem(item)`, `renderBetween({ before, after, index, columnId })` (inter-item comparators / tie toggles rendered outside item drag bounds), `readOnly`. Drag and keyboard (Space to grab, arrows to move) both reorder; interactive descendants (`EditorUI.Button`, `input`, `select`, `[role="switch"]`, `[data-no-drag]`) inside custom items receive clicks cleanly without starting a drag.
 
-Result: `{ type: "ranker", from_name: "rank", to_name: "results", value: { ranker: { results: ["id3", "id1", "id2"] } } }`.
+Result: `{ type: "ranker", from_name: "rank", to_name: "results", value: { ranker: { rank: ["id3", "id1", "id2"] } } }`. In single-column rank-only mode, `name` defaults to `fromName` (`"rank"`, never `toName`). If the board uses a custom `name` differing from `from_name`, pass `name` symmetrically to both `fromRankerResult(result, name)` and `toRankerResult(value, { fromName, toName, name })`.
+
+**Between-item comparators (`renderBetween`):** For inline `> / =` tie toggles or dividers between adjacent ranked items, use `renderBetween` rather than hand-rolled HTML5 `draggable` rows:
+```jsx
+<RankerBoard
+  name="rank"
+  items={items}
+  value={rankerValue}
+  onChange={handleRankChange}
+  renderBetween={({ before, after }) => {
+    const tied = ties[before.id + ":" + after.id] === "=";
+    return (
+      <EditorUI.Button
+        type="button"
+        size="smaller"
+        variant={tied ? "primary" : "neutral"}
+        look="outlined"
+        onClick={() => toggleTie(before.id, after.id)}
+      >
+        {tied ? "=" : ">"}
+      </EditorUI.Button>
+    );
+  }}
+  readOnly={props.readOnly}
+/>
+```
 
 ```jsx
 function SearchRanking(props) {
@@ -15,8 +40,9 @@ function SearchRanking(props) {
   const region = (props.regions || []).find((r) => r._fromName === "rank" && r.type === "ranker");
   return (
     <RankerBoard
+      name="rank"
       items={items}
-      value={region ? region._value.ranker : { results: items.map((i) => i.id) }}
+      value={region ? region._value.ranker : { rank: items.map((i) => i.id) }}
       onChange={(ranker) => upsertControlRegion(props, { fromName: "rank", toName: "results", type: "ranker", value: { ranker } })}
       readOnly={props.readOnly}
     />
