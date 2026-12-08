@@ -42,7 +42,7 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 - When `interfacesComponentsEnabled: true`, read `references/components-enabled/<module>.md` for the 7 dual-variant base modules (`core-contract`, `spatial-bounding`, `schemas-spatial`, `example-classification`, `example-ner`, `example-audio`, `styling-a11y`), and read `references/components-contract.md` plus matching component modules.
 - When `scenariosEnabled: true`, also read `references/scenarios.md` and author `scenarios.js`.
 - When `collectionEnabled: true`, include `references/collection-upload.md` for file-submission interfaces.
-- **Fail-closed default:** when `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY` are unset, invalid, or offline (or before `scripts/resolve-flags.mjs` runs), all capabilities default to `false` — read only the conservative `references/<module>.md` base files below and follow the Flag-OFF runtime notes.
+- **Fail-closed default:** when `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY` are unset, invalid, or offline (or before `scripts/resolve-flags.mjs` runs), all capabilities default to `false` — read only the conservative `references/<module>.md` base files below and follow the Flag-OFF runtime notes. The script then prints a **Warning** with the reason: tell the user, and ask for `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY` so the live capabilities can be read. When the user confirms their Label Studio has Interface Components enabled but the server cannot be reached, rerun with `--capabilities-preset=ic` (or set `INTERFACE_SKILL_CAPABILITIES_PRESET=ic`) instead of authoring without Interface Components.
 
 ## Mandatory read order
 
@@ -104,8 +104,10 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 - **Injected globals.** Beyond the `React` / hooks / `getField` globals listed in
   `core-contract`, the sandbox injects `EditorUI` (the Screen-facing `@humansignal/ui` subset) and
   `EditorDeps` (e.g. `EditorDeps.audioDecoder.WasmStreamingDecoder`, `EditorDeps.video.probeFrameRate`).
-- **Do not reference `window.InterfaceComponents`** (`AudioCanvas`, `useComponentHotkeys`) — they are
-  gated behind `fflag_interfaces_components`, which is off. Build audio interfaces with
+- **Do not reference `window.InterfaceComponents`** (`AudioCanvas`, `useComponentHotkeys`) — this
+  mode is for a Label Studio whose `/api/interfaces/authoring-capabilities/` reports `interfaces_components: false`
+  (`fflag_interfaces_components` off). If capabilities could not be read at all, confirm the target server first
+  instead of assuming it lacks Interface Components. Build audio interfaces with
   `EditorDeps.audioDecoder.WasmStreamingDecoder` as shown in `core-contract` and `example-audio`, and
   ignore any `InterfaceComponents` recipes in `reference.md`. The one exception is the Data Collection
   surface (`window.InterfaceComponents.useCollectionSubmission`, `CollectionUploader`, `MediaCard`,
