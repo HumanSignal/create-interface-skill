@@ -4,7 +4,9 @@
 
 ## Interface Components: DateTimeInput
 
-`window.InterfaceComponents.DateTimeInput` replaces classic `<DateTime>`. Props: `value` (string | null in LS form), `onChange(value)`, `only` ("date" | "time" | "datetime" | "year" | "month"), `min`, `max`, `required`, `label`, `readOnly`.
+`window.InterfaceComponents.DateTimeInput` replaces classic `<DateTime>`. Props: `value` (string | null in LS form), `onChange(value)`, `only` ("datetime" (default: date + time) | "date" | "time" | "month,year" | "month" (same as "month,year") | "year"), `format` (strftime subset: `%Y %y %m %d %H %M %S`; ignored for "time"), `min` / `max` (ISO date, a year for "year" / "month,year", or "HH:mm" for "time"), `required`, `label`, `readOnly`.
+
+Emitted values: "datetime" → `2024-01-31T10:30`, "date" → `2024-01-31`, "time" → `10:30`, "month,year" → `2024-01-01` (a bare `2024` until a month is picked), "year" → `2024-01-01` (pass `format="%Y"` for `2024`).
 
 Result: `{ type: "datetime", value: { datetime: "2024-01-31T10:30" } }` — keep the string exactly as emitted; never convert to a Date or a timezone.
 
