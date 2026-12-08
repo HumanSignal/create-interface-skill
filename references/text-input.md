@@ -29,3 +29,88 @@ function SummaryField(props) {
 ```
 - Commit on `onCommit`, not every keystroke, so undo history stays readable.
 - Use `TextInput` or `AnswerForm` for a single task-level text field; use **`AnswerForm`** for multiple questions, `perRegion`/`perItem` answers, or conditional follow-ups.
+
+### Several entries ("Add entry", classic `<TextArea>` with more than one submission)
+Draft autosave, refresh and task switches only keep **regions**. Text that lives only in local state until a button is clicked is lost (FIT-3849). So the empty field for the next entry is never a local-only "composer": it creates its own region on the first keystroke, writes later typing after a short pause / blur / unmount, and "Add entry" only starts a fresh field. Every entry is one `textarea` region with the same `_fromName`. Copy this pattern:
+
+```jsx
+const ENTRY_COMMIT_MS = 600;
+const newEntryId = () => "response-" + Math.random().toString(36).slice(2, 12);
+
+function ResponseField({ id, region, label, isNext, screenProps }) {
+  const TextInput = window.InterfaceComponents.TextInput;
+  const locked = !!screenProps.readOnly || !!region?.locked;
+  const added = React.useRef(false); // addRegion sent, region not in props yet
+  if (region) added.current = false;
+  const pending = React.useRef(null);
+  const timer = React.useRef(null);
+  const write = (text) => {
+    const _value = { text: text ? [text] : [] };
+    if (!region && !added.current) {
+      if (!text) return;
+      added.current = true;
+      screenProps.addRegion({ id, type: "textarea", labels: [], score: null, hidden: false, locked: false, selected: false, parentId: null, text, _fromName: "responses", _toName: "text", _value });
+    } else if (!text && isNext) {
+      added.current = false;
+      screenProps.deleteRegion(id);
+    } else {
+      screenProps.updateRegion(id, { text, _value });
+    }
+  };
+  const latest = React.useRef(write);
+  latest.current = write;
+  const flush = React.useCallback(() => {
+    clearTimeout(timer.current);
+    if (pending.current === null) return;
+    const text = pending.current;
+    pending.current = null;
+    latest.current(text);
+  }, []);
+  React.useEffect(() => flush, [flush]); // unmount ("Add entry", task switch): keep what was typed
+  return (
+    <TextInput
+      label={label}
+      multiline
+      minRows={4}
+      maxLength={10000}
+      showCharacterCount
+      value={(region?._value?.text || []).join("\n")}
+      readOnly={locked}
+      onChange={(text) => {
+        if (locked) return;
+        pending.current = text;
+        clearTimeout(timer.current);
+        if (!region && !added.current) flush(); // first keystroke: the region (and its draft) exists now
+        else timer.current = setTimeout(flush, ENTRY_COMMIT_MS);
+      }}
+      onCommit={(text) => {
+        if (locked) return;
+        pending.current = text;
+        flush();
+      }}
+    />
+  );
+}
+
+function ResponsesScreen(props) {
+  const entries = (props.regions || []).filter((r) => r._fromName === "responses" && r.type === "textarea");
+  const [nextId, setNextId] = React.useState(newEntryId);
+  const next = entries.find((r) => r.id === nextId);
+  const saved = entries.filter((r) => r.id !== nextId);
+  return (
+    <section aria-label="Responses" style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-base)" }}>
+      {saved.map((region, index) => (
+        <ResponseField key={region.id} id={region.id} region={region} label={"Response " + (index + 1)} screenProps={props} />
+      ))}
+      {!props.readOnly && (
+        <ResponseField key={nextId} id={nextId} region={next} isNext label={"Response " + (saved.length + 1)} screenProps={props} />
+      )}
+      <EditorUI.Button type="button" variant="neutral" look="outlined" size="smaller" disabled={props.readOnly || !next} onClick={() => setNextId(newEntryId())}>
+        Add entry
+      </EditorUI.Button>
+    </section>
+  );
+}
+```
+- Never `const [composer, setComposer] = React.useState("")` + `addRegion` inside the "Add entry" click: nothing typed reaches the draft until the click.
+- Saved entries load back from `props.regions` (fresh next-entry id per mount), so a reloaded draft shows every typed entry. Removing an entry is `deleteRegion(region.id)`.
