@@ -28,6 +28,12 @@ function SummaryField(props) {
 }
 ```
 - Commit on `onCommit`, not every keystroke, so undo history stays readable.
+- **Minimum length**: when the Screen has a minimum-characters rule (e.g. a `minCharacters` param), pass it as `minLength` to **every** `TextInput` that edits that text — the new-entry composer and each saved entry's editor (or the AnswerForm field's `props`). `TextInput` then shows "Enter at least N characters" while the annotator types and will not add a too-short item in `multiple` mode. Keep the same rule in `getValidationErrors` for submit, but never make it the only feedback: errors computed from saved regions appear only after the entry is added.
+  ```jsx
+  const min = Math.max(0, Number(props.params?.minCharacters) || 0);
+  <TextInput multiline minLength={min || undefined} value={draft} onChange={setDraft} onCommit={save} />
+  ```
+  Disable an "Add entry" button while `draft.length > 0 && draft.length < min`.
 - Use `TextInput` or `AnswerForm` for a single task-level text field; use **`AnswerForm`** for multiple questions, `perRegion`/`perItem` answers, or conditional follow-ups.
 
 ### Several entries ("Add entry", classic `<TextArea>` with more than one submission)
