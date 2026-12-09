@@ -6,7 +6,7 @@
 
 Screens run inside a sandboxed iframe. The Label Studio design-system tokens (CSS variables) and the
 `@humansignal/ui` primitives (exposed as the `EditorUI` global) are available there. **Tailwind utility classes
-are NOT** — `className="flex gap-2 bg-neutral-surface"` does nothing in the sandbox. Style with inline
+are NOT** — `className="flex gap-tight bg-neutral-surface"` does nothing in the sandbox. Style with inline
 `style={{ ... }}` objects that reference tokens, or a small `<style>` block scoped to your own class names.
 
 ### Key Rules
