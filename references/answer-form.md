@@ -21,7 +21,10 @@
 - Accessibility: composite controls (choices, taxonomy, labels, rating, custom `render`) sit in a group named by the question and keep their own control name; text / number / datetime inputs are named by the question with no wrapping group — the question is never announced twice. Pass `props: { ariaLabel }` to rename a control.
 
 ### Props
-`fields`, `regions={props.regions}`, `selectedRegionIds={props.selectedRegionIds}`, `addRegion={props.addRegion}`, `updateRegion={props.updateRegion}`, `deleteRegion={props.deleteRegion}`, `onValidationChange={props.onValidationChange}`, `readOnly={props.readOnly}`, `hotkeys={props.hotkeys}`, plus `toName`, `regionId`, `itemIndex` / `itemCount`, `showValidation`, `scopes`. Custom layouts: place fields with `<AnswerForm.Field name="..." />` inside `<AnswerForm>`, or pass a render function `{(answers) => ...}` (`answers.get(name)`, `answers.set(name, value)`, `answers.isVisible(name)`, `answers.errors`, `answers.target` — the region that region-scoped fields answer for: the explicit `regionId`, else the single selected region, else `null`; use it to show "Select a region" placeholders); `useAnswers()` reads the same controller inside children. Keyboard: field hotkeys only fire while that field is focused (several forms never collide); Alt+↓ / Alt+↑ move between questions of one form.
+`fields`, `regions={props.regions}`, `selectedRegionIds={props.selectedRegionIds}`, `addRegion={props.addRegion}`, `updateRegion={props.updateRegion}`, `deleteRegion={props.deleteRegion}`, `onValidationChange={props.onValidationChange}`, `readOnly={props.readOnly}`, `hotkeys={props.hotkeys}`, `partialScope={props.partialScope}`, plus `toName`, `regionId`, `itemIndex` / `itemCount`, `showValidation`, `scopes`. Custom layouts: place fields with `<AnswerForm.Field name="..." />` inside `<AnswerForm>`, or pass a render function `{(answers) => ...}` (`answers.get(name)`, `answers.set(name, value)`, `answers.isVisible(name)`, `answers.errors`, `answers.target` — the region that region-scoped fields answer for: the explicit `regionId`, else the single selected region, else `null`; use it to show "Select a region" placeholders); `useAnswers()` reads the same controller inside children. Keyboard: field hotkeys only fire while that field is focused (several forms never collide); Alt+↓ / Alt+↑ move between questions of one form.
+
+### Partial scope
+Always pass `partialScope={props.partialScope}`, and `collectAnswerErrors(regions, FIELDS, { partialScope: context?.partialScope })` in `getValidationErrors(regions, relations, params, context)`. A partial annotation (an extra annotator asked only the low-agreement questions) gets the names of the questions it may answer; `undefined` means every question. The other questions stay in place but are disabled and empty, without the required marker, with the tooltip "This question isn't in scope for this task."; they are not validated and refuse writes (bulk edits too). A `when.choice` on an out-of-scope parent never holds, so its follow-ups stay hidden. Keep `answersToResults` as is: the host drops leftover out-of-scope answers at submit.
 
 ### Bulk region answers
 Opt in with `bulkRegionEditing`, `mutationRevision={props.mutationRevision}` and `applyRegionTransaction={props.applyRegionTransaction}`. With two or more selected objects, only region fields stage edits; task/item fields and single-region behavior retain their existing commits. Different values show an explicit mixed state, with no first-object value copied implicitly. Edit to replace that field on every target, Clear to delete it, Reset Field to remove its draft, then Apply for one atomic history entry or Cancel. Untouched fields and answer metadata stay unchanged.
@@ -52,6 +55,7 @@ function PairScreen(props) {
       updateRegion={props.updateRegion}
       deleteRegion={props.deleteRegion}
       onValidationChange={props.onValidationChange}
+      partialScope={props.partialScope}
       readOnly={props.readOnly}
       anchorAnswers
     >
@@ -82,8 +86,10 @@ function PairScreen(props) {
       relations: AnswerForm.fromRelationResults(results),
     };
   },
-  getValidationErrors(regions) {
-    return window.InterfaceComponents.AnswerForm.collectAnswerErrors(regions, PAIR_FIELDS);
+  getValidationErrors(regions, relations, params, context) {
+    return window.InterfaceComponents.AnswerForm.collectAnswerErrors(regions, PAIR_FIELDS, {
+      partialScope: context?.partialScope,
+    });
   },
 });
 ```
@@ -94,7 +100,7 @@ function PairScreen(props) {
 Export `visibilitySupport: { unsupportedKinds: ["answer"] }` so the shell never hides answer regions.
 
 ### Serialization (one-liners)
-Helpers come from the AnswerForm chunk: `answersToResults(regions, { fields, toName, params?, getGeometry?, getResultExtras? })` (per-region results repeat the target's geometry and classic `original_width` / `original_height` / `image_rotation` / `original_length` from `_originalWidth` / `_originalHeight` / `_imageRotation` / `_originalLength` — nothing to add by hand), `resultsToAnswers(results, { fields? })` → `{ answerRegions, perRegion, rest, orphanIds, orphans }` (`orphans: [{ id, toName, itemIndex?, reference }]` — per-region answers whose target has no geometry result of its own, e.g. answers on task messages; `reference` is the geometry the answers repeat, ready to rebuild the anchor region; with `fields` only declared from_names are answers; without them every classification result is claimed, so pass `canvasRegions: parsedCanvasRegions` / `isOwnedByCanvas(result)` / `excludeIds` when a canvas serializes its own textarea, e.g. DocumentCanvas transcriptions), `toRelationResults(relations)` / `fromRelationResults(results)`, `attachAnswers(regions, parsed)`, `isAnswerRegion(region)`, `collectAnswerErrors(regions, fields, { itemCount })`. Call them as `window.InterfaceComponents.AnswerForm.<helper>` directly inside `getResults` / `parseResults` / `getValidationErrors` — the sandbox loads every component the Screen references before it validates the module or hydrates saved results, so no `load()` / `getLoaded()` guard or fallback serializer is needed. Serialize the canvas regions with that canvas's helpers (`window.InterfaceComponents.ImageCanvas.toImageResults` / `fromImageResults`) and let AnswerForm add the answers.
+Helpers come from the AnswerForm chunk: `answersToResults(regions, { fields, toName, params?, getGeometry?, getResultExtras? })` (per-region results repeat the target's geometry and classic `original_width` / `original_height` / `image_rotation` / `original_length` from `_originalWidth` / `_originalHeight` / `_imageRotation` / `_originalLength` — nothing to add by hand), `resultsToAnswers(results, { fields? })` → `{ answerRegions, perRegion, rest, orphanIds, orphans }` (`orphans: [{ id, toName, itemIndex?, reference }]` — per-region answers whose target has no geometry result of its own, e.g. answers on task messages; `reference` is the geometry the answers repeat, ready to rebuild the anchor region; with `fields` only declared from_names are answers; without them every classification result is claimed, so pass `canvasRegions: parsedCanvasRegions` / `isOwnedByCanvas(result)` / `excludeIds` when a canvas serializes its own textarea, e.g. DocumentCanvas transcriptions), `toRelationResults(relations)` / `fromRelationResults(results)`, `attachAnswers(regions, parsed)`, `isAnswerRegion(region)`, `collectAnswerErrors(regions, fields, { itemCount, params, partialScope })`. Call them as `window.InterfaceComponents.AnswerForm.<helper>` directly inside `getResults` / `parseResults` / `getValidationErrors` — the sandbox loads every component the Screen references before it validates the module or hydrates saved results, so no `load()` / `getLoaded()` guard or fallback serializer is needed. Serialize the canvas regions with that canvas's helpers (`window.InterfaceComponents.ImageCanvas.toImageResults` / `fromImageResults`) and let AnswerForm add the answers.
 
 **Save validation round-trips Prompter output — gate answers only at submit.** Save runs every `outputSchema` key through `parseResults` → `getResults` as a Prompter prediction: one result per key, **with no `id`, no geometry and every field filled** (so `blur_reason` arrives even though `quality` is "Good"), and fails with "Annotation round-trip validation failed" if any of them is not serialized back. Two AnswerForm defaults drop exactly those results: `answersToResults(regions, { fields })` omits answers whose `when` gate is false, and `resultsToAnswers(results, { fields })` files an id-less `scope: "region"` answer under `orphans` (no target region), which `attachAnswers` does not keep. So, as the catalog templates do:
 - `getResults(regions, relations, context)`: pass `fields` + `params` only when `context.params` is present — the shell always passes it at submit (hidden answers are not submitted, classic); validators pass none, so the prediction round-trips unchanged.
@@ -146,6 +152,7 @@ function CarScreen(props) {
         updateRegion={props.updateRegion}
         deleteRegion={props.deleteRegion}
         onValidationChange={props.onValidationChange}
+      partialScope={props.partialScope}
         readOnly={props.readOnly}
         hotkeys={props.hotkeys}
         showValidation
@@ -196,8 +203,10 @@ function CarScreen(props) {
     const boxes = window.InterfaceComponents.ImageCanvas.fromImageResults(parsed.rest, { labelColors });
     return { regions: window.InterfaceComponents.AnswerForm.attachAnswers(boxes, parsed) };
   },
-  getValidationErrors(regions) {
-    return window.InterfaceComponents.AnswerForm.collectAnswerErrors(regions, FIELDS);
+  getValidationErrors(regions, relations, params, context) {
+    return window.InterfaceComponents.AnswerForm.collectAnswerErrors(regions, FIELDS, {
+      partialScope: context?.partialScope,
+    });
   },
 });
 ```

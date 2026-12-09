@@ -187,6 +187,7 @@ interface DynamicScreenProps {
   initialResults: AnnotationResult[];
   hotkeys?: Record<string, string>;      // active project-level key bindings and user remappings
   params: Record<string, unknown>;       // merged paramsSchema defaults + admin overrides
+  partialScope?: string[];               // partial annotation: the only questions this annotator may answer; undefined = every question
 
   // ─── Mutation callbacks (controlled-component model) ─
   addRegion(region: ScreenRegion): void;
@@ -1324,6 +1325,12 @@ The editor's `validateInterface()` (`interface-utils.ts`) blocks save on:
   `getValidationErrors(regions, relations, params)` **and** call
   `props.onValidationChange?.(errors)` from a `useEffect` on region/form
   changes. Local error UI alone does not gate shell Submit/Update.
+  `getValidationErrors` also gets a fourth argument, `{ task, partialScope }`:
+  report errors only for questions in `partialScope` when it is set. With
+  AnswerForm, pass `partialScope={props.partialScope}` to it and
+  `collectAnswerErrors(regions, FIELDS, { partialScope: context?.partialScope })`;
+  a question the Screen renders itself and that is out of scope renders
+  disabled and empty.
   Never report a required / empty error for a field listed in
   `outputSchema.required`: the shell already reports it, so the message would be
   duplicated (FIT-3078). Use `getValidationErrors` only for rules the schema
