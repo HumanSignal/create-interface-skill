@@ -212,3 +212,18 @@ function Screen(props) {
 - **Do NOT** invent props. Unknown props are ignored silently — check the component's module for its real props.
 - **Do NOT** hand relations to a canvas component (`relations`, `onAddRelation`, `onDeleteRelation`). Relations are shell-owned: the shell draws, creates (`props.setRelationLinkingSource(id)`), labels and serializes them; canvases only expose one `data-region-id` per painted region and route clicks through `onSelectRegion`.
 - **Do NOT** ship a first artifact with hand-rolled taxonomy chips or a custom ranking table when `TaxonomyTree` / `RankerBoard` cover the ask — wait for a user iteration that needs something those components cannot do.
+
+### Tools: only the ones the component has
+`activeTool` (and `tools`) accept exactly these values. Plan a Screen's toolbar from this table, not from what a similar app offers:
+
+| Component | `activeTool` values |
+|---|---|
+| `ImageCanvas` | "select", "cuboid", "pose", "rectangle", "rectangle3point", "polygon", "ellipse", "keypoint", "vector", "brush", "bitmask", "magicWand", "eraser", "pan" |
+| `VideoCanvas` | "select", "rectangle", "box", "polygon", "polyline", "ellipse", "keypoint", "skeleton", "paint", "erase", "move" |
+| `Scene3DCanvas` | "select", "cuboid" |
+| `DocumentCanvas` | "select", "box", "polygon", "text", "pan" |
+
+When the user asks for a tool or control:
+1. **The component has it** (in the table, or as a prop / built-in behavior in the component's module): use that and wire it fully (e.g. DocumentCanvas `"pan"`, DocumentCanvas `textGranularity="word"` for word selection, Scene3DCanvas built-in navigation).
+2. **The component lacks it**: build it in the Screen as real behavior with its own state, outside `activeTool`, and keep `activeTool` on a value from the table. Never map it onto a different component tool (a "Pan" button that sets `"select"`, a "Words" button that sets character-level `"text"`), never pass a value outside the table (the component ignores it, so the button is a no-op) and never fake it with `readOnly` / `geometryReadOnly`.
+3. **You cannot make it work**: leave the control out and say so in your reply. Never report a tool or control as working unless its behavior is actually implemented.
