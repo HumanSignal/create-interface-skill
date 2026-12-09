@@ -6,6 +6,8 @@
 
 `window.InterfaceComponents.TextInput` replaces classic `<TextArea>`. Props: `value`, `onChange(value)`, `onCommit(value)` (blur / Enter / Cmd+Enter), `commitMode` (auto, blur, enter, mod-enter; single-value mode), `placeholder`, `multiline`, `minRows`, `maxRows`, `minLength`, `maxLength`, `showCharacterCount`, `label`, `regionId`, `readOnly`. Compound members: `TextInput.Counter`, `TextInput.RegionBadge`.
 
+List mode (classic `<TextArea>` with several submissions, `{ text: [...] }`): `multiple`, `values` (controlled list), `onValuesChange(values)` (the full next list after add / edit / delete), `maxSubmissions` (hides the input at the limit), `skipDuplicates`, `editable` (submitted items can be edited and deleted), `showSubmitButton` (default: shown when `rows` > 1), `rows` (1 = input, Enter adds; > 1 = textarea, Shift+Enter / Cmd+Enter / Add button adds). In list mode `onChange` reports the draft and `onCommit` is not called. For entries that must survive a draft save before they are added, use the region-backed pattern in "Several entries" below instead of a local list.
+
 Result: `{ type: "textarea", value: { text: ["..."] } }`. Per-region transcriptions (classic `perRegion`) reuse the **region's id** as the result id and are stored on the region as `_transcription`; emit them as an extra `textarea` result with the same `id` next to the region's own result.
 
 ```jsx
