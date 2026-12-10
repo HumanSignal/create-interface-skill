@@ -67,7 +67,7 @@ All component styling uses the tokens above — no raw hex, `bg-white`, or gray-
 
 **Inputs**: text-xs p-2, `border border-neutral-border bg-neutral-surface text-neutral-content rounded`. Focus = `border-primary-border` + ring.
 
-**Loading**: centered spinner, animate-spin, accent border (`border-primary-border`). Optional overlay: `bg-neutral-background/80` + backdrop-blur.
+**Loading**: `<EditorUI.Spinner fill />` in the area that is loading (`size="small"` beside text or inside a control, `size="large"` for the whole screen); a `<EditorUI.Skeleton />` when the layout is known. Never an `animate-spin` div. Optional overlay: `bg-neutral-background/80` + backdrop-blur.
 
 **Toolbar / top bar**: flex items-center justify-between, px-4, `bg-neutral-surface border-b border-neutral-border`. If creating a top bar, header bar, or toolbar inside the interface, default its height to exactly 42px (e.g. height: 42, minHeight: 42, flex: "0 0 42px") unless there is a strong domain-specific reason to make it taller.
 

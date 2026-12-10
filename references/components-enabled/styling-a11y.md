@@ -202,9 +202,9 @@ What we want from the design system on a labeling screen. When the user asks for
   - Rules: the toggle sits before its label; align end only in narrow forms, where it stays close to the label.
 - **EditorUI.Tooltip** — Plain-text help attached to a control or a truncated value.
   - Never: Title attributes; DOM-built tooltips; Rich or interactive content (use Popover).
-- **EditorUI.Spinner** — Something the user triggered is still running and has no layout to reserve.
-  - Never: Loading a layout that will be filled (use Skeleton); An app-local spinner or CSS animation.
-  - Rules: size is a name (smallest, smaller, small, medium, large, larger, largest), never a px number.
+- **EditorUI.Spinner** — We don't know the layout yet (a route whose body depends on the response, a chart of unknown type), or something runs on content already on screen (a refresh, the next page of a list, a value inside a control, a background job).
+  - Never: Content whose layout we know is not on screen yet (use Skeleton); The user pressed a button and waits for that request (use Button waiting); Inside a Button or a Skeleton; An app-local spinner, possum or CSS keyframe animation.
+  - Rules: size by what the spinner stands in for, not by the box: small (16) a line (text, control, cell, row, list footer, toolbar), medium (32, default) a section (card, tab, panel, dialog or popover body), large (64) the page (the route's whole content area); fill when the spinner replaces the parent's whole content (nearly always for medium and large); the parent owns the height, never a centring wrapper; label names it for screen readers (default Loading); showLabel prints it, only with small, as a status sentence; medium and large show no text.
 - **EditorUI.Skeleton** — Placeholder blocks in the shape of the content that is about to appear.
   - Never: An action in progress (use Spinner); Grey divs with a pulse class.
 - **EditorUI.EmptyState** — No data, no results or a first-run screen: icon, title, description and the action that fills it.
