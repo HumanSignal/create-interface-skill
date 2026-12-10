@@ -21,7 +21,7 @@ When creating audio labeling interfaces (speech tagging, diarization, audio even
 - **NEVER use `window.InterfaceComponents.Audio` or `InterfaceComponents.Audio`**. There is NO component named `Audio`. Attempting to access `.Audio` will fail with a 404 dynamic chunk load error.
 
 ### Why use `InterfaceComponents.AudioCanvas`
-- **Off-main-thread decoding:** Decoding and peak extraction run in a dedicated Web Worker (`audio-decoder.worker.js`), preventing UI stutter and frame drops even on multi-minute audio files.
+- **Off-main-thread decoding:** Audio is decoded by a bundled WASM decoder running in a Web Worker, preventing UI stutter and frame drops even on multi-minute audio files. Servers that don't support byte ranges fall back to downloading and decoding the whole file.
 - **Zero-bloat dynamic loading:** The component and worker are fetched on-demand and cached in IndexedDB — no heavy libraries bundled in the main shell.
 - **Direct Controlled Contract:** Conforms strictly to `BaseComponentProps<AudioRegion>` with pure prop control, declarative hotkeys, and full accessibility (Axe-core audited).
 - **Progressive Streaming Decoder:** Full support for `decoderType="wasm-stream"` to progressively stream and decode long or large audio files chunk-by-chunk within the sandboxed iframe.
@@ -134,7 +134,7 @@ Inject custom buttons, overlays, or tools without changing the default layout:
 ```
 
 #### 2. Compound Components (`AudioCanvas.Root`, `AudioCanvas.Toolbar`, `AudioCanvas.Viewport`)
-Re-arrange, omit, or replace parts while preserving the high-performance decoding and rendering core. Members: `AudioCanvas.Root`, `.Viewport`, `.Toolbar`, `.PlayGroup`, `.TimeDisplay`, `.VolumeControl`, `.SpeedSelector`, `.ZoomControls`, `.SettingsMenu`:
+Re-arrange, omit, or replace parts while preserving the high-performance decoding and rendering core. Members: `AudioCanvas.Root`, `.Viewport`, `.Toolbar`, `.PlayGroup`, `.TimeDisplay`, `.VolumeControl`, `.SpeedSelector`, `.ZoomControls`, `.SettingsMenu`, `.RegionsOverlay`, `.TranscriptionEditor`. `AudioCanvas.Viewport` already renders `AudioCanvas.RegionsOverlay` (the transparent region anchors relation arrows and hidden-state sync attach to via `data-region-id`), so add it yourself only when you build a custom viewport. `AudioCanvas.TranscriptionEditor` (prop `placeholder`) edits `_transcription` of the single selected region, like the classic `<TextArea perRegion>`; the default layout renders it below the waveform when `transcription` is set:
 ```jsx
 <AudioCanvas.Root
   audioUrl={audioUrl}
@@ -180,7 +180,7 @@ Give AudioCanvas the same `syncGroup` as a `VideoCanvas` / `TimeSeriesCanvas` an
 
 ### Hotkey Governance & Overrides
 - `DynamicScreenProps` provides `props.hotkeys` from project preferences. Passing `hotkeys={props.hotkeys}` enables end-to-end hotkey governance.
-- Components use `useComponentHotkeys` internally so actions (`playPause`, `zoomIn`, `zoomOut`, `deleteRegion`) automatically resolve overrides, normalize chords, and suppress shortcuts while typing in form inputs.
+- Components use `useComponentHotkeys` internally so actions (`playPause`, `zoomIn`, `zoomOut`, `skipStart`, `stepBack`, `stepForward`, `deleteRegion`) automatically resolve overrides, normalize chords, and suppress shortcuts while typing in form inputs. `stepBack` / `stepForward` follow the project keymap entries `audio:step-backward` / `audio:step-forward`; `skipStart` has no default key, so bind it with `hotkeys={{ ...props.hotkeys, skipStart: "home" }}` when a Screen needs it.
 - Custom screens can also directly use `const useComponentHotkeys = window.InterfaceComponents.useComponentHotkeys;` with `assignedHotkeys: props.hotkeys` to define bespoke scoped shortcuts that respect input suppression and project overrides.
 - To customize a specific hotkey while keeping project bindings: `hotkeys={{ ...props.hotkeys, playPause: "k" }}`.
 
