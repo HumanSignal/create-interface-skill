@@ -436,7 +436,7 @@ A toolbar tool labeled **Brush** (paint / freehand mask / semantic-segmentation 
 Every screen that annotates an image (bitmask, brush / segmentation masks, boxes, polygons, keypoints) must render the navigation & selection tools that the classic image editor always shows, next to the drawing tools. Screens that only display images (image classification, multi-image pagers, comparisons — FIT-3082) need the same Pan, Zoom and Fit / 100% tools; Select only matters once the screen draws regions:
 
 - **Select** (V) — selects and moves existing regions; never paints or draws. A click on a region calls `props.selectRegion(id, { additive: event.ctrlKey || event.metaKey })`; a click on empty image clears the selection.
-- **Pan** (H, or hold Space / drag with the middle mouse button from any tool) — drags the zoomed image.
+- **Pan** (H, or hold Space / drag with the middle mouse button from any tool) — drags the image within the canvas boundaries (never lets the image pan off-screen).
 - **Zoom in** (Ctrl/⌘ + =) and **Zoom out** (Ctrl/⌘ + -) around the viewport center; Ctrl/⌘ + wheel zooms at the cursor. Show the current zoom % next to them.
 - Zoom presets: **Fit** (Shift+1) fits the whole image in the viewport, **100%** (Shift+2) shows one image pixel per screen pixel.
 
@@ -495,8 +495,21 @@ function zoomPercent(view, naturalWidth, fittedWidth) {
   return Math.round(((view.scale * fittedWidth) / naturalWidth) * 100);
 }
 
-function panView(view, dx, dy) {
-  return { ...view, x: view.x + dx, y: view.y + dy };
+/** Pan by (dx, dy) screen px, clamped so the image stays within the viewport (covers it when zoomed in, stays inside when smaller). */
+function panView(view, dx, dy, viewportEl, fittedWidth, fittedHeight) {
+  const box = viewportEl?.getBoundingClientRect?.();
+  if (!box || !(box.width > 0) || !(box.height > 0) || !(fittedWidth > 0) || !(fittedHeight > 0)) {
+    return { ...view, x: view.x + dx, y: view.y + dy };
+  }
+  const clampAxis = (delta, pos, content, size) => {
+    const toStart = 0 - pos;
+    const toEnd = size - (pos + content);
+    return Math.max(Math.min(0, toStart, toEnd), Math.min(Math.max(0, toStart, toEnd), delta));
+  };
+  const cdx = clampAxis(dx, view.x, fittedWidth * view.scale, box.width);
+  const cdy = clampAxis(dy, view.y, fittedHeight * view.scale, box.height);
+  if (cdx === 0 && cdy === 0) return view;
+  return { ...view, x: view.x + cdx, y: view.y + cdy };
 }
 
 /** Style for the media box (image + mask canvas + region overlays) — one transform moves all of them together. */
@@ -601,23 +614,35 @@ useEffect(() => {
 
 // Capture phase: panning wins over the shape / vertex-handle drags underneath the pointer.
 function onViewportPointerDownCapture(e) {
-  if (tool === "pan" || spaceHeld || e.button === 1) {
+  if (((tool === "pan" || spaceHeld) && (e.button ?? 0) === 0) || e.button === 1) {
     e.preventDefault();
     e.stopPropagation(); // shapes and handles must not start a drag or select while panning
+    try {
+      e.currentTarget?.setPointerCapture?.(e.pointerId);
+    } catch (_) {}
+    const pointerId = e.pointerId;
     let last = { x: e.clientX, y: e.clientY };
+    const up = (ev) => {
+      if (ev && ev.pointerId !== pointerId) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
     const move = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      if (ev.buttons === 0) {
+        up();
+        return;
+      }
       // Read the delta now: React runs the updater later, after `last` has moved on.
       const dx = ev.clientX - last.x;
       const dy = ev.clientY - last.y;
       last = { x: ev.clientX, y: ev.clientY };
-      setView((v) => panView(v, dx, dy));
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+      setView((v) => panView(v, dx, dy, viewportRef.current, fitted.width, fitted.height));
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   }
 }
 
@@ -656,6 +681,7 @@ function onViewportPointerDown(e) {
 
 - Map every pointer event with `clientToNatural(mediaRef.current, …)` (or the point-editing `toPercentIn(mediaRef.current, …)`). `getBoundingClientRect()` already includes the zoom and pan, so never divide by the un-zoomed fitted size — strokes would land in the wrong place after zooming.
 - Pan runs in the capture phase and stops propagation, so a shape under the pointer never drags while panning. Give every shape / handle that has its own `onPointerDown` the `data-point-edit` attribute so the viewport skips it (no double select, no stroke on a shape).
+- **Keep panning bounded inside the viewport (FIT-3939):** always pass `viewportRef.current, fitted.width, fitted.height` to `panView` (never add unbounded `dx` / `dy` directly to `view.x` / `view.y`) so the image cannot be dragged outside the canvas boundaries.
 - Pass `maxScale` to every zoom call: the 100% preset of a very large image needs more than 20x the fitted view.
 - Let the toolbar wrap (`flexWrap: "wrap"`): the labeling panel is narrow, and a single-row toolbar (or a fixed toolbar `height`) clips the zoom presets out of view.
 - Brush / eraser size stays in natural px; draw its cursor at `brushSize * (rect.width / natural.width)` screen px.
