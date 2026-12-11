@@ -293,5 +293,7 @@ A toolbar tool labeled **Brush** (paint / freehand mask / semantic-segmentation 
 
 ### Image navigation & selection tools (FIT-3066)
 
-Image screens (bitmask, brush / segmentation, boxes, polygons, and display-only image classification / multi-image pagers — FIT-3082) must keep the classic navigation & selection tools: Select (V), Pan (H / Space-drag), Zoom in / out, the zoom %, and the Fit (Shift+1) / 100% (Shift+2) presets. `ImageCanvas` renders all of them in its default toolbar — keep it (do not pass `showToolbar={false}`), or include `ImageCanvas.Tool tool="select"`, `ImageCanvas.Tool tool="pan"` and `ImageCanvas.ZoomControls` in a composed toolbar.
-For a classification screen that draws nothing, pass `tools={[]}` (Pan and zoom stay); several images go in `ImageCanvas.Group`, and composed Group children must include `<ImageCanvas.Group.Toolbar />`.
+Every image screen keeps the classic navigation tools: Pan (H / Space-drag), Zoom in / out, the zoom %, and the Fit (Shift+1) / 100% (Shift+2) presets. Screens that draw regions (bitmask, brush / segmentation, boxes, polygons) also keep Select (V).
+- Images that are only viewed or compared (display-only image classification, comparisons — FIT-3082) can each use `ImageCanvas.Viewer`: it has Pan, zoom in / out with the %, Fit and 100% next to its own image, and no drawing chrome.
+- Images the annotator draws on use `ImageCanvas`, whose default toolbar renders all of these tools — keep it (do not pass `showToolbar={false}` without other navigation controls), or compose `ImageCanvas.Tool tool="pan"` and `ImageCanvas.ZoomControls`, plus `ImageCanvas.Tool tool="select"` when regions are drawn. With nothing to draw, `tools={[]}` keeps Pan and zoom, and `selectionControl={false}` removes Select.
+- Several images the annotator draws on, or a multi-image pager, go in `ImageCanvas.Group` (`layout="single"` for a pager); composed Group children must include `<ImageCanvas.Group.Toolbar />`.
