@@ -150,6 +150,25 @@ function beginPointDrag(event, opts) {
   window.addEventListener("pointercancel", listeners.cancel);
   return true;
 }
+
+/** Announce an unclosed polygon/polyline draft to the shell's Regions, History and Submit controls (null clears it). */
+function announceIncompleteRegion(sourceId, region) {
+  if (typeof window === "undefined" || typeof CustomEvent !== "function") return;
+  window.dispatchEvent(new CustomEvent("hs:interface-incomplete-region", { detail: { sourceId, region } }));
+}
+
+/** Let shell Undo/Redo (bottom-bar buttons, Ctrl/Cmd+Z) step an in-progress draft before committed history. */
+function subscribeDraftHistory(onStep) {
+  if (typeof window === "undefined") return () => {};
+  const listener = (event) => {
+    if (event.defaultPrevented) return;
+    const direction = event.detail?.direction;
+    if (direction !== "undo" && direction !== "redo") return;
+    if (onStep(direction)) event.preventDefault();
+  };
+  window.addEventListener("hs:interface-draft-history", listener);
+  return () => window.removeEventListener("hs:interface-draft-history", listener);
+}
 ```
 
 Wiring (region points stored as % in `_points` — use your field, e.g. `_vertices` for `vectorlabels`; a keypoint is a one-point shape dragged in `"body"` mode). Keep this layout: `mediaRef` is one positioned box sized to the rendered image / video frame, and the SVG and the handle layer are **siblings** inside it — a `<span>` placed inside `<svg>` never renders, so handles must not go there:
@@ -170,6 +189,28 @@ const dragOpts = (r, mode, index) => ({
   onCommit: (pts) => props.updateRegion(r.id, { _points: pts }),
 });
 const svgPoints = (r) => pointsOf(r).map((p) => p.x + "," + p.y).join(" ");
+
+// Keep the shell's Regions, History, Undo/Redo and Submit gate in sync while drawing an unclosed polygon / closable polyline.
+const draftSourceId = useRef("draft-" + Math.random().toString(16).slice(2)).current;
+const hasDraft = !props.readOnly && (draftPoints || []).length > 0;
+useEffect(() => {
+  if (!hasDraft) return;
+  announceIncompleteRegion(draftSourceId, {
+    type: "polygonlabels", // or "vectorlabels" for a closable polyline
+    labels: activeLabel ? [activeLabel] : [],
+    color: draftColor,
+  });
+  return () => announceIncompleteRegion(draftSourceId, null);
+}, [draftSourceId, hasDraft, activeLabel, draftColor]);
+
+useEffect(() => {
+  if (props.readOnly) return;
+  return subscribeDraftHistory((direction) => {
+    if (direction === "undo") return undoDraftPoint(); // return true when a draft vertex was removed
+    if (direction === "redo") return redoDraftPoint(); // return true when a draft vertex was restored
+    return false;
+  });
+}, [props.readOnly]);
 
 <div ref={mediaRef} style={{ position: "relative" }}>
   <img src={imageUrl} alt="" draggable={false} style={{ display: "block", width: "100%" }} />
@@ -219,6 +260,7 @@ const svgPoints = (r) => pointsOf(r).map((p) => p.x + "," + p.y).join(" ");
 
 - The drawing tool's click handler must ignore clicks that started on a shape or handle: `if (e.target.closest?.("[data-point-edit]")) return;` — otherwise selecting or dragging a region also adds a point to a new draft.
 - **Drawing mode (FIT-3047):** Vertex editing must work **while the polyline is still being drawn**, before Enter / close. Render the same handles on the in-progress draft points (not only after `addRegion`). Drag a draft handle to move that point; Alt+click removes it (respect `minPoints`). A click on a draft handle must not add a new point. Alt+click on the first draft point removes it — it must **not** close or finish the path.
+- **Incomplete polygon / closable polyline visibility & history (FIT-3935):** A hand-rolled polygon or closable polyline keeps its unclosed draft points in local state until the shape is closed, so without notifying the shell both the **Regions** and **History** tabs stay empty and Submit stays enabled while drawing. Call `announceIncompleteRegion(draftSourceId, { type, labels, color })` from a `useEffect` as soon as the first vertex is placed (with cleanup returning `() => announceIncompleteRegion(draftSourceId, null)` so closing, cancelling, switching tasks, `readOnly`, or unmounting withdraws it). Also wire `subscribeDraftHistory` so shell Undo/Redo (bottom-bar buttons and Ctrl/Cmd+Z) steps draft vertices before touching finished regions.
 - Render shapes and handles from `props.visibleRegions` only (no handles for hidden regions); handles carry no `data-region-id` (one anchor per region).
 - Adding vertices (e.g. double-click a segment to insert) is encouraged but must not replace plain drag editing.
 - Finish an in-progress polyline with Enter or a React `onDoubleClick` handler — never by reading `event.detail` on pointer events (`PointerEvent.detail` is always `0` in Chrome, so the line can never be finished). Drop the duplicate trailing vertex the double-click's second click adds.

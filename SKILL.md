@@ -120,7 +120,9 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
   panels, region visibility, and comments. Drive them through the props and callbacks in `core-contract` and
   `spatial-bounding` (`addRegion`, `updateRegion`, `deleteRegion`, `selectRegion`, `selectedRegionIds`,
   hidden/locked state). Do not re-implement them in the screen: a custom Delete button, local-only region state,
-  or ignoring hidden state breaks the shell's panels and history.
+  or ignoring hidden state breaks the shell's panels and history. Hand-rolled polygons and closable polylines must
+  also call `announceIncompleteRegion` and `subscribeDraftHistory` from `spatial-bounding` while drawing so the
+  Regions and History tabs, Undo/Redo, and Submit gate stay in sync before the shape is closed.
 - **Compiler extraction.** The compiler turns the last parenthesized object literal into the module export. If the
   file does not end with a bare `({ default: ... })`, the editor rejects it with
   *"Module missing 'default' function export."*
