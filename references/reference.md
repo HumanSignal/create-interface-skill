@@ -40,7 +40,7 @@ Use this gate before writing JSX that touches `task.data`.
 ## Audio Waveform & InterfaceComponents.AudioCanvas
 
 > [!NOTE]
-> `InterfaceComponents` (such as `AudioCanvas` and `useComponentHotkeys`) are gated behind the `fflag_interfaces_components` feature flag. When the flag is off (default in production/staging), custom audio interfaces use `EditorDeps.audioDecoder.WasmStreamingDecoder` directly.
+> `InterfaceComponents` (such as `AudioCanvas` and `useComponentHotkeys`) are gated behind the `fflag_interfaces_components` capability (`GET /api/interfaces/authoring-capabilities/`). Only when the target server explicitly reports `interfaces_components: false` (`fflag_interfaces_components` off) do custom audio interfaces fall back to `EditorDeps.audioDecoder.WasmStreamingDecoder` directly.
 
 For audio labeling interfaces when `fflag_interfaces_components` is enabled, use the pre-built, dynamically loaded **`InterfaceComponents.AudioCanvas`** (`const AudioCanvas = window.InterfaceComponents.AudioCanvas;`).
 

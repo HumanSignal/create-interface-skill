@@ -42,7 +42,7 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 - When `interfacesComponentsEnabled: true`, read `references/components-enabled/<module>.md` for the 7 dual-variant base modules (`core-contract`, `spatial-bounding`, `schemas-spatial`, `example-classification`, `example-ner`, `example-audio`, `styling-a11y`), and read `references/components-contract.md` plus matching component modules.
 - When `scenariosEnabled: true`, also read `references/scenarios.md` and author `scenarios.js`.
 - When `collectionEnabled: true`, include `references/collection-upload.md` for file-submission interfaces.
-- **Fail-closed default:** when `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY` are unset, invalid, or offline (or before `scripts/resolve-flags.mjs` runs), all capabilities default to `false` — read only the conservative `references/<module>.md` base files below and follow the Flag-OFF runtime notes. The script then prints a **Warning** with the reason: tell the user, and ask for `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY` so the live capabilities can be read. When the user confirms their Label Studio has Interface Components enabled but the server cannot be reached, rerun with `--capabilities-preset=ic` (or set `INTERFACE_SKILL_CAPABILITIES_PRESET=ic`) instead of authoring without Interface Components.
+- **When capabilities cannot be read (offline / unset / auth error):** `scripts/resolve-flags.mjs` prints a **Warning** with the reason and leaves unverified capability booleans `false` so it never assumes unsupported features silently. **Do not treat a fallback warning as confirmation that Interface Components are off** — tell the user, ask for `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY` so `/api/interfaces/authoring-capabilities/` can be read, or if the server cannot be reached and the user confirms Interface Components are enabled, rerun with `--capabilities-preset=ic` (or set `INTERFACE_SKILL_CAPABILITIES_PRESET=ic`). Only follow the Flag-OFF runtime notes when the server explicitly returns `interfaces_components: false` or Interface Components are explicitly disabled.
 
 ## Mandatory read order
 
@@ -97,25 +97,29 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
    **Schemas & sample data** whenever the UI reads `task.data`). Open
    `references/examples.md` only when reference.md sends you there.
 
-## Conservative default runtime notes (when Flag-OFF or offline)
+## Runtime notes for local authoring
 
-> When `scripts/resolve-flags.mjs` reports `interfacesComponentsEnabled: true`, the **Active Runtime Notes** printed by that script supersede the `window.InterfaceComponents` restriction below.
+> Run `scripts/resolve-flags.mjs` first and follow the **Active Runtime Notes** it prints for your target Label Studio server's live capabilities.
 
 - **Injected globals.** Beyond the `React` / hooks / `getField` globals listed in
   `core-contract`, the sandbox injects `EditorUI` (the Screen-facing `@humansignal/ui` subset) and
   `EditorDeps` (e.g. `EditorDeps.audioDecoder.WasmStreamingDecoder`, `EditorDeps.video.probeFrameRate`).
-- **Do not reference `window.InterfaceComponents`** (`AudioCanvas`, `useComponentHotkeys`) — this
-  mode is for a Label Studio whose `/api/interfaces/authoring-capabilities/` reports `interfaces_components: false`
-  (`fflag_interfaces_components` off). If capabilities could not be read at all, confirm the target server first
-  instead of assuming it lacks Interface Components. Build audio interfaces with
-  `EditorDeps.audioDecoder.WasmStreamingDecoder` as shown in `core-contract` and `example-audio`, and
-  ignore any `InterfaceComponents` recipes in `reference.md`. The one exception is the Data Collection
-  surface (`window.InterfaceComponents.useCollectionSubmission`, `CollectionUploader`, `MediaCard`,
-  `serializeSubmissionRegions`), which is always available: follow `collection-upload` when it applies.
+- **`window.InterfaceComponents` (capability-gated — resolved by `scripts/resolve-flags.mjs`).**
+  Run `scripts/resolve-flags.mjs` first and follow the **Active Runtime Notes** it prints:
+  - When `interfacesComponentsEnabled: true`, use `window.InterfaceComponents.*` (never destructure the proxy),
+    read `references/components-contract.md` and `references/components-enabled/*.md`, and serialize with the
+    component helpers.
+  - Only when the target server explicitly reports `interfaces_components: false` (or Interface Components were
+    explicitly disabled via `--no-interfaces-components` / `INTERFACE_SKILL_INTERFACES_COMPONENTS=false`) should
+    you omit `window.InterfaceComponents` (except the always-available Data Collection surface in `collection-upload`).
+  - When the capabilities endpoint is unreachable or unconfigured (`source: "fallback"`), do **not** assume
+    Interface Components are off — tell the user, ask for `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY`, or
+    confirm and rerun with `--capabilities-preset=ic`.
 - **`EditorUI` two-path trap.** `EditorUI` is injected only inside the runtime iframe, **not** in the
   admin-time eval that extracts `paramsSchema`. A top-level `EditorUI` reference throws
   `EditorUI is not defined` and silently breaks `paramsSchema` in Labeling Settings. Reference it inside
-  render only, or omit it and use inline styles with design tokens.
+  render only (`EditorUI.Typography`, `EditorUI.Button` at the point of use) and never destructure it, or omit it
+  and use inline styles with design tokens.
 - **Shell-owned behavior.** The labeling shell owns Submit/Update, undo/redo/reset, the Regions/Info/Relations
   panels, region visibility, and comments. Drive them through the props and callbacks in `core-contract` and
   `spatial-bounding` (`addRegion`, `updateRegion`, `deleteRegion`, `selectRegion`, `selectedRegionIds`,
@@ -132,7 +136,7 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
   (https and `/` app paths only, never `http://`; `window.open` returns `null`), and only during a real click:
   call `window.open` in the handler before any `await`. External pages cannot be shown in an `<iframe>` inside
   the screen (it inherits the sandbox: no origin, popups or PDF plugin), so link to them, or render task files
-  yourself (pdf.js on a canvas, `<img>`, `<video>`). Google Docs deep-links only to headings
+  with `DocumentCanvas` / `ImageCanvas` / `AudioCanvas` / `VideoCanvas` when Interface Components are enabled (or yourself with pdf.js on a canvas, `<img>`, `<video>` in Flag-OFF mode). Google Docs deep-links only to headings
   (`#heading=h.…`) and bookmarks (`#bookmark=id.…`).
 - **Sample data.** Keep `task.json` compact and use the exact `default` task-data paths from every
   `dataField` in `paramsSchema` / `inputSchema`. `task.json` must be the raw `task.data` object (top-level keys

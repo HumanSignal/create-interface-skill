@@ -15,6 +15,7 @@ When `LABEL_STUDIO_URL` and `LABEL_STUDIO_API_KEY` are configured, `scripts/reso
 queries `/api/interfaces/authoring-capabilities/` (falling back to `/feature-flags/` on older
 releases) so organization capabilities (such as Interface Components, Data Collection,
 and Scenarios) match your Label Studio server across flag rollouts and post-GA archival;
-when offline or unconfigured, it defaults conservatively to Flag-OFF mode.
+when offline or unconfigured, it prints a warning and accepts `--capabilities-preset=ic`
+rather than silently assuming Interface Components are off.
 Do not open PRs against this repository; changes are made in hs-platform and
 published automatically.
