@@ -31,8 +31,9 @@ contract, and styling/accessibility requirements exactly.
 Before reading `references/` or writing `Screen.jsx`, run the bundled probe script
 from the user's working directory so organization capabilities are pulled dynamically
 from `<LABEL_STUDIO_URL>/api/interfaces/authoring-capabilities/` (with `/feature-flags/` fallback on
-older releases, reading `LABEL_STUDIO_URL` / `LS_URL` and `LABEL_STUDIO_API_KEY` from the
-environment or `.env`):
+older releases). The probe script reads `LABEL_STUDIO_URL` / `LS_URL` and
+`LABEL_STUDIO_API_KEY` internally from the shell environment or `.env`, keeping
+credentials out of the conversation:
 
 ```bash
 node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
@@ -42,7 +43,7 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 - When `interfacesComponentsEnabled: true`, read `references/components-enabled/<module>.md` for the 7 dual-variant base modules (`core-contract`, `spatial-bounding`, `schemas-spatial`, `example-classification`, `example-ner`, `example-audio`, `styling-a11y`), and read `references/components-contract.md` plus matching component modules.
 - When `scenariosEnabled: true`, also read `references/scenarios.md` and author `scenarios.js`.
 - When `collectionEnabled: true`, include `references/collection-upload.md` for file-submission interfaces.
-- **When capabilities cannot be read (offline / unset / auth error):** `scripts/resolve-flags.mjs` prints a **Warning** with the reason and leaves unverified capability booleans `false` so it never assumes unsupported features silently. **Do not treat a fallback warning as confirmation that Interface Components are off** — tell the user, ask for `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY` so `/api/interfaces/authoring-capabilities/` can be read, or if the server cannot be reached and the user confirms Interface Components are enabled, rerun with `--capabilities-preset=ic` (or set `INTERFACE_SKILL_CAPABILITIES_PRESET=ic`). Only follow the Flag-OFF runtime notes when the server explicitly returns `interfaces_components: false` or Interface Components are explicitly disabled.
+- **When capabilities cannot be read (offline / unset / auth error):** `scripts/resolve-flags.mjs` prints a **Warning** with the reason and leaves unverified capability booleans `false` so it never assumes unsupported features silently. **Do not treat a fallback warning as confirmation that Interface Components are off** — report the fallback reason and let the user configure `LABEL_STUDIO_URL` and `LABEL_STUDIO_API_KEY` themselves in their shell environment or local `.env` file before you rerun `scripts/resolve-flags.mjs`. **Never ask the user to paste or share an API key in chat, never read `.env` into model context, and never pass API keys as CLI arguments.** If the server cannot be reached and the user confirms Interface Components are enabled, rerun with `--capabilities-preset=ic` (or set `INTERFACE_SKILL_CAPABILITIES_PRESET=ic`). Only follow the Flag-OFF runtime notes when the server explicitly returns `interfaces_components: false` or Interface Components are explicitly disabled.
 
 ## Mandatory read order
 
@@ -113,8 +114,10 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
     explicitly disabled via `--no-interfaces-components` / `INTERFACE_SKILL_INTERFACES_COMPONENTS=false`) should
     you omit `window.InterfaceComponents` (except the always-available Data Collection surface in `collection-upload`).
   - When the capabilities endpoint is unreachable or unconfigured (`source: "fallback"`), do **not** assume
-    Interface Components are off — tell the user, ask for `LABEL_STUDIO_URL` / `LABEL_STUDIO_API_KEY`, or
-    confirm and rerun with `--capabilities-preset=ic`.
+    Interface Components are off — report the reason so the user can configure `LABEL_STUDIO_URL` and
+    `LABEL_STUDIO_API_KEY` locally in their shell environment or `.env` (never ask the user to paste an API key
+    in chat or pass keys on the command line) before rerunning `scripts/resolve-flags.mjs`, or confirm and rerun
+    with `--capabilities-preset=ic`.
 - **`EditorUI` two-path trap.** `EditorUI` is injected only inside the runtime iframe, **not** in the
   admin-time eval that extracts `paramsSchema`. A top-level `EditorUI` reference throws
   `EditorUI is not defined` and silently breaks `paramsSchema` in Labeling Settings. Reference it inside
@@ -141,11 +144,16 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 - **Sample data.** Keep `task.json` compact and use the exact `default` task-data paths from every
   `dataField` in `paramsSchema` / `inputSchema`. `task.json` must be the raw `task.data` object (top-level keys
   like `"prompt"`, `"images"`), never wrapped in `{ "data": ... }`.
-- **Saving to Label Studio.** Create or update the interface **only** with
-  `label-studio-sdk interface sync <dir> --title "<Title>" --publish` (new interface; add `--workspace <id>`
-  when needed) or `label-studio-sdk interface sync <dir> --message "<change>"` (existing one, tracked by the
-  sidecar file; that creates an unpublished draft, so add `--publish` when new projects should use it). `sync` extracts `inputSchema` / `outputSchema` / `paramsSchema` from the module and stores
-  them with the code. **Never** `POST` / `PATCH` `/api/interfaces/` yourself: the server cannot read the schemas
-  from the code, so a hand-built request saves an empty `output_schema` / `input_schema` without any error, and
-  projects created from the interface lose their Data Manager annotation filters. After syncing, confirm
-  `GET /api/interfaces/<id>/` returns a non-empty `output_schema`.
+- **Saving to Label Studio (only when the user asks).** Keep authoring and validation local by default; do not
+  upload, sync, or publish to a Label Studio server unless the user explicitly asks to save the interface. When
+  the user asks to save to their Label Studio workspace, use
+  `label-studio-sdk interface sync <dir> --title "<Title>"` (new interface; add `--workspace <id>` when
+  requested) or `label-studio-sdk interface sync <dir> --message "<change>"` (existing interface, tracked by
+  the sidecar file) — use `--dry-run` first to preview without writing. `sync` saves an **unpublished draft**
+  by default so the user can review and publish it in Label Studio; do **not** pass `--publish` unless the user
+  explicitly confirms they want to publish a version for new projects. `sync` extracts `inputSchema` /
+  `outputSchema` / `paramsSchema` from the module and stores them with the code. **Never** `POST` / `PATCH`
+  `/api/interfaces/` yourself: the server cannot read the schemas from the code, so a hand-built request saves
+  an empty `output_schema` / `input_schema` without any error, and projects created from the interface lose
+  their Data Manager annotation filters. After a user-requested sync, confirm the saved interface returns a
+  non-empty `output_schema` (e.g. via `GET /api/interfaces/<id>/`).
