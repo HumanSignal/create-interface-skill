@@ -91,7 +91,7 @@ Before calling artifact_create, artifact_str_replace, or artifact_rewrite, menta
 12. **Report validation to the shell (required when you show custom required-field errors)** — if the interface shows required-field errors in the canvas, in `BottomBarExtra`, or via a helper like `collectValidationErrors`, you MUST:
     - Export `getValidationErrors(regions, relations, params, context)` from the module object (same rules as the UI). `context` is `{ task, partialScope }`: when `context.partialScope` is set, report errors only for the questions in it.
     - Call `props.onValidationChange?.(errors)` from a `useEffect` whenever `regions`, `relations`, or local form state change.
-    - Reuse the **same helper** for UI banners, `BottomBarExtra`, `getValidationErrors`, and `onValidationChange`. Local error UI alone does **not** disable shell Submit/Update.
+    - Reuse the **same helper** for `getValidationErrors`, `onValidationChange` and any on-screen message. While errors are reported, the shell disables Submit/Update and its tooltip lists them, so an on-screen message is optional. Local error UI alone does **not** disable shell Submit/Update.
     Save validation rejects interfaces that display custom required-field errors without both hooks (BROS-1379).
     - **Never report a required / empty error for a field listed in `outputSchema.required`** (FIT-3078). The shell already blocks Submit/Update and shows its own message for it, so a screen error for the same field is a duplicate. Use `getValidationErrors` / `onValidationChange` only for rules the schema cannot express (conditional requirements, cross-field rules, minimum counts).
     - **Partial annotations:** a question the Screen renders itself and that is not in `props.partialScope` renders disabled and empty, and is not validated.
@@ -119,7 +119,7 @@ Before calling artifact_create, artifact_str_replace, or artifact_rewrite, menta
 17. **Video frame timelines (FIT-2804 / FIT-2892)**: When the screen maps video `currentTime` to integer frames (`frameCount`, keyframes, `start_frame`/`end_frame`), use `EditorDeps.video.probeFrameRate` on `loadedmetadata` and `EditorDeps.video.resolveFrameCount` so the timeline does not undercount on a 24fps fallback or shrink after seeks. Keep React `currentFrame` / desired-frame intent authoritative and **re-apply** the seek after probe resolves so region clicks during Quick View load do not snap back to frame 1 (FIT-2892). See the `video-timeline` skill module.
 18. **Point shapes are editable (FIT-2940 / FIT-3047)**: If the screen draws polylines / `vectorlabels`, polygons or keypoints itself (not through an Interface Components canvas), copy the `beginPointDrag` helpers and wiring from `spatial-bounding` ("Editing vector, polyline and keypoint regions"). A selected region shows vertex handles; dragging a handle moves that point; dragging the shape moves all of it; Alt+click on a handle removes the point (minimum 2 points for polylines, 3 for polygons); each gesture commits one `updateRegion`; locked / read-only regions do not move. Click-to-select alone is not editing. **The same vertex editing must work in Drawing mode on the in-progress draft, before the region is finished** — do not wait for Enter / close (FIT-3047).
 19. **Change a region in place; respect locks (FIT-3076)**: To change a region's value — switching a single choice, relabeling, editing text — call `props.updateRegion(id, patch)` on the existing region. **Never delete + re-add a region to change its value.** The shell rejects `updateRegion` / `deleteRegion` on a locked region (`region.locked`) but cannot tell that a fresh `addRegion` is a replacement, so delete + add on a locked single-choice region keeps the old choice and adds a second one. Disable the controls bound to a locked region (`disabled` / `readOnly` = `props.readOnly || region?.locked`).
-20. **Every image keeps its navigation tools (FIT-3082)**: Any screen that shows an image — image classification, multi-image / gallery / pager screens, before/after comparisons, even with no drawing tools — must give each displayed image the tools the classic image editor always shows: **Pan** (drag), **Zoom in** / **Zoom out** with the zoom %, and the **Fit** (Shift+1) / **100%** (Shift+2) presets (plus **Select** when the screen draws regions). A bare `<img>` scaled with CSS, or a pager whose only controls are Prev / Next, is incomplete. Render one image with `window.InterfaceComponents.ImageCanvas` and several with `ImageCanvas.Group` (`layout="single"` for a pager), passing `tools={[]}` when nothing is drawn — Pan and the zoom controls stay. Keep the default toolbar: never pass `showToolbar={false}`, and when you compose `ImageCanvas.Group` children include `<ImageCanvas.Group.Toolbar />` next to `ImageCanvas.Group.Pager` / `ImageCanvas.Group.Items`.
+20. **Every image keeps its navigation tools (FIT-3082)**: Any screen that shows an image — image classification, multi-image / gallery / pager screens, before/after comparisons, even with no drawing tools — must give each displayed image the tools the classic image editor always shows: **Pan** (drag), **Zoom in** / **Zoom out** with the zoom %, and the **Fit** (Shift+1) / **100%** (Shift+2) presets (plus **Select** when the screen draws regions). A bare `<img>` scaled with CSS, or a pager whose only controls are Prev / Next, is incomplete. Images that are only viewed or compared (nothing is drawn on them) can each use `ImageCanvas.Viewer`: it has Pan, zoom in / out with the %, Fit and 100% next to its own image, and no drawing chrome. Images the annotator draws on use `window.InterfaceComponents.ImageCanvas`, or `ImageCanvas.Group` for several (`layout="single"` for a pager); with `tools={[]}` Pan and the zoom controls stay. Do not pass `showToolbar={false}` without other navigation controls, and when you compose `ImageCanvas.Group` children include `<ImageCanvas.Group.Toolbar />` next to `ImageCanvas.Group.Pager` / `ImageCanvas.Group.Items`.
 21. **Saved annotations load back unchanged (FIT-3384)**: Annotators reopen tasks and reviewers open them read-only, so the shell remounts the Screen with `parseResults(saved)` as `props.regions`. Derive what controls show from `props.regions`; if local state must mirror a region, seed it once per region id, never from an effect that resets state or calls `updateRegion` / `addRegion` whenever regions change. Undo is the shell's: never clear or rebuild history, a canvas or a draft while restoring. With `props.readOnly` every control is disabled and no handler mutates. The agent loop checks this after your edits (load, remount, read-only) and reports what came back different.
 
 ## Links, embeds and external media (sandbox, FIT-3379)
@@ -214,12 +214,12 @@ With AnswerForm, pass `partialScope={props.partialScope}` to it and `collectAnsw
 6. **Relation labels** (classic `<Relations><Relation value="…"/></Relations>`): declare them in `paramsSchema` — `relationLabels` (array of strings or `{ value, color }`), optional `relationChoice` (`"single"` | `"multiple"`, default `"multiple"`) and `defaultRelationLabels` (stamped on relations created by linking). The shell's Relations panel renders the picker and the overlay draws labels on arcs — don't build a relation-label picker in the Screen. To change a relation programmatically use `props.updateRelation(id, { labels | direction | visible })` (undoable, goes through `onBeforeUpdate` as `{ type: "updateRelation" }`); never delete + re-add to relabel.
 7. **Serialization.** Always filter out `r.type === "relation"` when parsing regions in `parseResults(results)`, and always accept `relations` as the second argument: `getResults(regions, relations)` must serialize relations and `parseResults(results)` must deserialize them (with Interface Components use `<Canvas>.toRelationResults` / `fromRelationResults`). The shell passes a third argument `{ params }` (current Screen params) to `getResults`; treat it as optional. The shell deletes a region's relations with it (each is reported to `onBeforeUpdate` as `{ type: "deleteRelation" }`, but a cascade can't be vetoed — veto the region `delete` instead) and never serializes a relation to a region deleted in the session. Relations whose endpoint your `parseResults` left out of `regions` are passed through unchanged.
 
-When the interface enforces rules `outputSchema.required` cannot express (conditional requirements such as per-category justifications, cross-field rules), derive errors in one helper and wire it to **both** the shell and the UI. Plain required fields belong in `outputSchema.required` only — the shell reports them, so do not repeat them here (FIT-3078):
+When the interface enforces rules `outputSchema.required` cannot express (conditional requirements such as per-category justifications, cross-field rules), derive errors in one helper and report it to the shell. Plain required fields belong in `outputSchema.required` only — the shell reports them, so do not repeat them here (FIT-3078). The shell disables Submit/Update while errors are reported and lists them in the button's tooltip, so the screen does not need its own error message:
 
 ```js
 function collectValidationErrors(regions) {
   const errors = [];
-  // ...same rules as your red banner copy...
+  // ...the rules outputSchema.required cannot express...
   return errors;
 }
 
@@ -227,25 +227,17 @@ function MyScreen(props) {
   useEffect(() => {
     props.onValidationChange?.(collectValidationErrors(props.regions));
   }, [props.regions, props.onValidationChange]);
-  const errors = collectValidationErrors(props.regions);
-  // ...render banners using errors...
+  // ...
 }
 
 function getValidationErrors(regions) {
   return collectValidationErrors(regions);
 }
 
-const BottomBarExtra = (props) => {
-  const errors = collectValidationErrors(props.regions);
-  if (!errors.length) return null;
-  return <span>{errors.length === 1 ? errors[0] : `${errors.length} issues`}</span>;
-};
-
 // module export must include getValidationErrors
 ({
   default: MyScreen,
   getValidationErrors,
-  BottomBarExtra,
   // ...
 })
 ```
@@ -406,7 +398,7 @@ const labels = props.params?.labels ?? DEFAULT_LABELS;
 // To get a color: labels.find(l => l.name === choice)?.color ?? "#6b7280"
 ```
 
-IMPORTANT: Always use the `"labels"` type when configuring annotation categories, choices, or classification options. Do NOT use separate `choices` (string array) and `colors` (object) params — combine them into a single `labels` param.
+Use the `"labels"` type for option lists that carry a colour (labels drawn on the content as boxes, spans or regions) or that admins should edit together with their colours. Do not split one list into separate `choices` (string array) and `colors` (object) params. A fixed answer list that nothing is drawn with — Yes / No, Accept / Reject, Left / Tie / Right — is a plain string constant like `QUALITY_OPTIONS` above, with no colours.
 
 Rules:
 - Always provide `default` values so the screen works without any configuration

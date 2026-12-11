@@ -91,7 +91,7 @@ Before calling artifact_create, artifact_str_replace, or artifact_rewrite, menta
 12. **Report validation to the shell (required when you show custom required-field errors)** — if the interface shows required-field errors in the canvas, in `BottomBarExtra`, or via a helper like `collectValidationErrors`, you MUST:
     - Export `getValidationErrors(regions, relations, params, context)` from the module object (same rules as the UI). `context` is `{ task, partialScope }`: when `context.partialScope` is set, report errors only for the questions in it.
     - Call `props.onValidationChange?.(errors)` from a `useEffect` whenever `regions`, `relations`, or local form state change.
-    - Reuse the **same helper** for UI banners, `BottomBarExtra`, `getValidationErrors`, and `onValidationChange`. Local error UI alone does **not** disable shell Submit/Update.
+    - Reuse the **same helper** for `getValidationErrors`, `onValidationChange` and any on-screen message. While errors are reported, the shell disables Submit/Update and its tooltip lists them, so an on-screen message is optional. Local error UI alone does **not** disable shell Submit/Update.
     Save validation rejects interfaces that display custom required-field errors without both hooks (BROS-1379).
     - **Never report a required / empty error for a field listed in `outputSchema.required`** (FIT-3078). The shell already blocks Submit/Update and shows its own message for it, so a screen error for the same field is a duplicate. Use `getValidationErrors` / `onValidationChange` only for rules the schema cannot express (conditional requirements, cross-field rules, minimum counts).
     - **Partial annotations:** a question the Screen renders itself and that is not in `props.partialScope` renders disabled and empty, and is not validated.
@@ -193,12 +193,12 @@ props.onValidationChange(errors) — report string[] validation errors so shell 
 
 **Relations on canvas:** Relations are always supported — not an optional feature. The shell renders connector lines between related regions automatically. Set `data-region-id={region.id}` on each region's visual overlay element so connectors anchor correctly. For image bbox interfaces, also store `_x`, `_y`, `_width`, `_height` (percentages) as a fallback when DOM nodes are absent. For audio/time-span interfaces those overlays are **required** — `getRegionBBox` cannot read seconds off canvas paint (FIT-2247). Do not draw relation SVG lines in the interface — the shell owns that. To prevent swallowing relation results, always filter out `r.type === "relation"` when parsing regions in `parseResults(results)`. Crucially, always accept `relations` as the second argument: `getResults(regions, relations)` must serialize relations, and `parseResults(results)` must deserialize relations.
 
-When the interface enforces rules `outputSchema.required` cannot express (conditional requirements such as per-category justifications, cross-field rules), derive errors in one helper and wire it to **both** the shell and the UI. Plain required fields belong in `outputSchema.required` only — the shell reports them, so do not repeat them here (FIT-3078):
+When the interface enforces rules `outputSchema.required` cannot express (conditional requirements such as per-category justifications, cross-field rules), derive errors in one helper and report it to the shell. Plain required fields belong in `outputSchema.required` only — the shell reports them, so do not repeat them here (FIT-3078). The shell disables Submit/Update while errors are reported and lists them in the button's tooltip, so the screen does not need its own error message:
 
 ```js
 function collectValidationErrors(regions) {
   const errors = [];
-  // ...same rules as your red banner copy...
+  // ...the rules outputSchema.required cannot express...
   return errors;
 }
 
@@ -206,25 +206,17 @@ function MyScreen(props) {
   useEffect(() => {
     props.onValidationChange?.(collectValidationErrors(props.regions));
   }, [props.regions, props.onValidationChange]);
-  const errors = collectValidationErrors(props.regions);
-  // ...render banners using errors...
+  // ...
 }
 
 function getValidationErrors(regions) {
   return collectValidationErrors(regions);
 }
 
-const BottomBarExtra = (props) => {
-  const errors = collectValidationErrors(props.regions);
-  if (!errors.length) return null;
-  return <span>{errors.length === 1 ? errors[0] : `${errors.length} issues`}</span>;
-};
-
 // module export must include getValidationErrors
 ({
   default: MyScreen,
   getValidationErrors,
-  BottomBarExtra,
   // ...
 })
 ```
@@ -298,7 +290,7 @@ const labels = props.params?.labels ?? DEFAULT_LABELS;
 // To get a color: labels.find(l => l.name === choice)?.color ?? "#6b7280"
 ```
 
-IMPORTANT: Always use the `"labels"` type when configuring annotation categories, choices, or classification options. Do NOT use separate `choices` (string array) and `colors` (object) params — combine them into a single `labels` param.
+Use the `"labels"` type for option lists that carry a colour (labels drawn on the content as boxes, spans or regions) or that admins should edit together with their colours. Do not split one list into separate `choices` (string array) and `colors` (object) params. A fixed answer list that nothing is drawn with — Yes / No, Accept / Reject, Left / Tie / Right — is a plain string constant like `QUALITY_OPTIONS` above, with no colours.
 
 Rules:
 - Always provide `default` values so the screen works without any configuration

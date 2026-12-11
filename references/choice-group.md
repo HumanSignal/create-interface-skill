@@ -4,7 +4,7 @@
 
 ## Interface Components: ChoiceGroup
 
-`window.InterfaceComponents.ChoiceGroup` replaces classic `<Choices>`. Controlled by `value` (string[] of `alias ?? value`) + `onChange(selected: string[])`; `choice` = "single" | "single-radio" | "multiple"; `layout` = "radio" | "checkbox" | "chips" | "cards" | "dropdown" (classic "select"/"inline"/"vertical" accepted); `required`, `showHotkeys`, `readOnly`, `hotkeys`. Compound members: `ChoiceGroup.Item`, `ChoiceGroup.Card`. Default classification / sentiment to `choice="single"` unless the user asked for multi-label. Pass a label colour as `color` on each choice: it shows as a dot and accents the selected chip (border, light tint), never a fill. Classic `background` is treated the same way.
+`window.InterfaceComponents.ChoiceGroup` replaces classic `<Choices>`. Controlled by `value` (string[] of `alias ?? value`) + `onChange(selected: string[])`; `choice` = "single" | "single-radio" | "multiple"; `layout` = "radio" | "checkbox" | "chips" | "cards" | "dropdown" (classic "select"/"inline"/"vertical" accepted); `required`, `showHotkeys`, `readOnly`, `hotkeys`. Compound members: `ChoiceGroup.Item`, `ChoiceGroup.Card`. Default classification / sentiment to `choice="single"` unless the user asked for multi-label. When the options are coloured labels, pass each colour as `color` on its choice: it shows as a dot and accents the selected chip (border, light tint), never a fill. Classic `background` is treated the same way. Choices without a colour show no dot, which suits plain answers (Yes / No, Left / Right).
 
 Result: `{ type: "choices", from_name, to_name, value: { choices: ["Positive"] } }`. Helpers: `ChoiceGroup.toChoicesResult` / `fromChoicesResult` (flat `string[]`).
 
