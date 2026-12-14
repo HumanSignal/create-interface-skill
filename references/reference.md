@@ -946,7 +946,7 @@ Use this recipe when the user asks for **image bounding boxes** together with **
 | Image quality (1–5 stars) | `type: "integer"` (or `number`) with `minimum: 1`, `maximum: 5` | `type: "number"`, `value: { number: rating }` | **Task-level** hidden region (`task-image-rating`) with `_rating`. **Not** `array` of strings. |
 | Odd-image checkboxes | `array` + `items.enum` (multi-checkbox) | **one** aggregated `type: "choices"`, `value: { choices: [...] }` | **Task-level** hidden region (`task-odd-flags`) with `_oddFlags`. Separate from bbox results. |
 
-**`to_name` for round-trip:** `validateInterface()` mocks Prompter output with `to_name: "data"`. Use `to_name: "data"` on every `getResults` entry (or match your `inputSchema` target consistently) so annotation round-trip validation passes.
+**`to_name` for round-trip:** the round-trip check matches results by `from_name` and compares `type` and `value`; it does not require a particular `to_name`. Give each field one fixed `to_name` (`"data"` is the default, and the Prompter writes `"data"` on predictions) and keep it the same across save and reload: saving, reloading and saving again must write the same `to_name`. A `to_name` that changes on reload fails the check. Do not rewrite a screen's existing `to_name` values only to satisfy validation.
 
 **`parseResults` must handle every `from_name` that `getResults` emits:**
 
@@ -981,7 +981,7 @@ outputSchema contracts (must pass validateInterface round-trip):
 - image_quality: integer 1–5 → getResults emits type number with { number: rating }
 - odd_flags: array + items.enum → getResults emits ONE type choices result with { choices: [...] }
 - parseResults for boxes MUST handle Prompter type choices (categories only, _hasCoords false) AND saved rectanglelabels.
-- Use to_name: "data" on all getResults entries.
+- Use one fixed to_name per field on getResults entries ("data" by default).
 
 Do NOT use regionData object shapes that contradict regionSchema. Put data-region-id on bbox overlays. Include paramsSchema, inputSchema, getValidationErrors, and onValidationChange when required fields are enforced.
 ```
@@ -1155,7 +1155,9 @@ Rules:
 
 - Property keys match `paramsSchema` (e.g. `textField`), not the raw task-data key alone.
 - `dataType` is required: `"string"`, `"number"`, `"array"`, or `"object"`. URL/image lists use `"array"`. Numeric ID columns (pin IDs, user IDs, SKUs) use `"number"` — CSV import auto-types numeric columns as integers.
-- `paramsSchema` field-mapping params store column **names** (`type: "dataField"` or `"string"`); value types belong here in `inputSchema.dataType` only — never put `type: "int"`/`"number"` on `*Field` params in `paramsSchema`.
+- `paramsSchema` field-mapping params store column **names** (`type: "dataField"` or `"string"`); value types (`dataType`) and optionality (`optional: true`) belong here in `inputSchema` only — never put `type: "int"`/`"number"` on `*Field` params in `paramsSchema`, and never put `optional: true` only in `paramsSchema`.
+- **Required vs. optional `dataField`s:** Every `dataField` is required at task import unless its `inputSchema` entry sets `optional: true` (never `required: false` — import validation ignores it). Keep the primary content being labeled required so raw uploads auto-map to it. Mark supplementary metadata, mode-specific fields, and any input the screen renders only when present with `optional: true` in `inputSchema`.
+- **Variable counts ("up to N" inputs):** Prefer a single `dataType: "array"` `dataField` (with `optional: true` if tasks may omit it) when designing a new task shape for 0..N items. When matching an existing flat / CSV dataset with numbered slot columns (e.g. `video_url_0`…`video_url_3`), mark each slot that a task may omit with `optional: true` in `inputSchema`.
 - `default` is the key in `task.data` (e.g. `"text"` → `task.data.text`).
 - Include a `description`.
 - Sample-data keys **must** use those `default` paths — never `textField` / `image1` when default is `text` / `images`.
@@ -1169,7 +1171,7 @@ Rules:
 Applies to Interface Builder `generate_sample_data`, SDK `task.json` /
 `sample.json`, and API `data_sample`:
 
-- Keys = every `dataField` **`default`** path in `inputSchema` / `paramsSchema`.
+- Keys = every required `dataField` **`default`** path in `inputSchema` / `paramsSchema` (plus representative `optional: true` paths where helpful for the preview).
 - Prefer `/static/interface-agent-assets/...` for media (e.g. `nasa-earthrise-lro.jpg`).
 - Image arrays: **`.jpg` only** (never `.mp4` / `.mp3` in an image list).
 - Video / audio fields: `.mp4` / `.mp3` respectively.

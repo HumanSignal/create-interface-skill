@@ -9,14 +9,14 @@
 | Schema | Stores | Example for pin IDs |
 |---|---|---|
 | `paramsSchema` | Column **name** in `props.params.*Field` | `"pin_id"` (string path) |
-| `inputSchema` | Column **value type** via `dataType` | `"number"` (CSV imports numeric IDs as ints) |
+| `inputSchema` | Column **value type** (`dataType`) and optionality (`optional: true`) | `"number"` (CSV imports numeric IDs as ints) |
 | `sample_data` | Example values matching `dataType` | `316659417561986437` |
 
 Rules:
 - **Same keys** — e.g. `idField` in both `paramsSchema` and `inputSchema` (not raw `pin_id` in one schema and `idField` in the other).
 - **Same default path** — both schemas point at the same `task.data` key (e.g. `"pin_id"`).
 - **Field mapping in `paramsSchema`** — use `type: "dataField"` (preferred) or legacy `type: "string"` for `*Field` remapping params. These store a column name/path, **never** a value type. Do **not** use `type: "int"`/`"number"`/`"integer"` on field-mapping params.
-- **Value type in `inputSchema` only** — every `dataField` must declare explicit `dataType`: `"string"`, `"number"`, `"array"`, or `"object"`. Numeric ID columns (pin IDs, user IDs, SKUs) → `dataType: "number"`.
+- **Value type and optionality in `inputSchema`** — every `dataField` must declare explicit `dataType`: `"string"`, `"number"`, `"array"`, or `"object"`. Numeric ID columns (pin IDs, user IDs, SKUs) → `dataType: "number"`. Mark any task field the screen works without using `optional: true` on its `inputSchema` entry (import validation reads `optional: true` from `inputSchema` only; never use `required: false` on a `dataField`).
 - **`sample_data` matches `dataType`** — strings for `"string"`, numbers for `"number"`, arrays for `"array"`.
 
 Other `paramsSchema` properties (labels, booleans, numeric thresholds) keep their natural JSON Schema types — the rules above apply only to **field-mapping params** (`*Field`).
@@ -56,7 +56,8 @@ inputSchema: {
       type: "dataField",
       dataType: "array",
       default: "images",
-      description: "Array of image URLs in task.data",
+      optional: true,
+      description: "Optional list of attached image URLs in task.data",
     },
   },
 },
@@ -66,9 +67,11 @@ Rules:
 - Mirror the `dataField` entries from your `paramsSchema` — same keys, same defaults
 - Each property represents one task data field the interface reads (e.g. text, image, audio)
 - Set `dataType` to `"string"`, `"number"`, `"array"`, or `"object"` (required). Lists of URLs/options/images MUST use `dataType: "array"`. Numeric ID columns MUST use `dataType: "number"` (CSV import auto-types numeric columns as integers).
+- **Required vs. optional `dataField`s:** Every `dataField` is **required** at task import unless its `inputSchema` entry declares `optional: true`. Never write `required: false` on a `dataField` (import validation ignores it, and `inputSchema.required` does not control `dataField` optionality). Keep the **primary content** being labeled required so raw single-file uploads auto-map onto it and empty tasks fail import. Add `optional: true` on `inputSchema` for supplementary metadata, mode-specific fields, and any input the screen renders only when present (absent optional fields pass import; present ones are still type-checked).
+- **Variable counts / "up to N" inputs:** Prefer a single `dataType: "array"` `dataField` (e.g. `videosField` with `default: "videos"`; add `optional: true` if tasks may omit the key) when designing a new task shape for 0..N items. When matching an existing flat / tabular dataset with fixed numbered slots (e.g. `video_url_0`…`video_url_3`, `audio_url_0`…`audio_url_3`), mark every slot that a task may omit with `optional: true` in `inputSchema` and render each slot only when it has data.
 - The `default` value is the expected key in `task.data` (e.g. "text" means `task.data.text`)
 - Include a `description` explaining what data this field should contain
-- `sample_data` / INPUT EXAMPLE keys MUST use those `default` task paths — never alternate names like `image1` when the dataField default is `Images` or `images`
+- `sample_data` / INPUT EXAMPLE keys MUST use those `default` task paths — never alternate names like `image1` when the dataField default is `Images` or `images`. Provide values for every required `dataField`, plus representative optional fields where helpful for the preview.
 - For a single array dataField, put values in one array at the declared path (e.g. `Images: [url1, url2]`), not as separate top-level keys
 
 ### outputSchema (REQUIRED)

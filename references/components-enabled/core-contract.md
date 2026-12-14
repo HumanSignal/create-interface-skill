@@ -58,7 +58,7 @@ The code is evaluated as a function body with `React`, `useState`, `useRef`, `us
 
 1. Write the dynamic screen module in the first turn.
 2. When the user attaches or pastes a task JSON sample, it is already loaded and locked in Preview verbatim — do NOT call **generate_sample_data** to trim arrays (e.g. point clouds) or swap user-provided URLs for `/static/interface-agent-assets/...`. Adapt the code to the user's sample fields and values instead.
-   Otherwise (when no user sample is attached or edited), after the code passes validation, call **generate_sample_data** with a `sample_data` object keyed by every `dataField` `default` task path (matching `dataType`).
+   Otherwise (when no user sample is attached or edited), after the code passes validation, call **generate_sample_data** with a `sample_data` object keyed by every required `dataField` `default` task path (plus representative `optional: true` fields where helpful, matching `dataType`).
    On a follow-up edit, call it only when the user explicitly asks for new synthetic data or the edit adds or changes a `dataField`. Otherwise the preview keeps the data the user is working with (an attached sample, their Input edits, data asked for earlier): never trim, restructure or replace it.
 3. Only use `/static/interface-agent-assets/...` paths from the system prompt when inventing synthetic sample data from scratch — never to replace user-supplied URLs.
 
@@ -454,5 +454,5 @@ Rules for dataField params:
 - Always provide a sensible `default` path (e.g. "text", "image", "audio")
 - Use `getField(props.task.data, props.params?.fieldName)` — never hardcode `props.task.data.text` when the field should be configurable
 - Field-mapping params store column **names** only — use `type: "dataField"` (preferred) or `type: "string"`. Never `type: "int"`/`"number"`/`"integer"` on `*Field` params; declare numeric column values with `dataType: "number"` on the matching `inputSchema` dataField.
-- Mirror every field-mapping param in `inputSchema` with the same key, same default path, and explicit `dataType`.
+- Mirror every field-mapping param in `inputSchema` with the same key, same default path, explicit `dataType`, and `optional: true` on `inputSchema` for any field a task may omit (never `required: false`).
 - For simple single-purpose interfaces where the field name is obvious and unlikely to change, hardcoding is acceptable

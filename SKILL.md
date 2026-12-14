@@ -141,8 +141,8 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
   the screen (it inherits the sandbox: no origin, popups or PDF plugin), so link to them, or render task files
   with `DocumentCanvas` / `ImageCanvas` / `AudioCanvas` / `VideoCanvas` when Interface Components are enabled (or yourself with pdf.js on a canvas, `<img>`, `<video>` in Flag-OFF mode). Google Docs deep-links only to headings
   (`#heading=h.…`) and bookmarks (`#bookmark=id.…`).
-- **Sample data.** Keep `task.json` compact and use the exact `default` task-data paths from every
-  `dataField` in `paramsSchema` / `inputSchema`. `task.json` must be the raw `task.data` object (top-level keys
+- **Sample data.** Keep `task.json` compact and use the exact `default` task-data paths for every required
+  `dataField` in `inputSchema` / `paramsSchema` (plus representative `optional: true` fields where helpful). `task.json` must be the raw `task.data` object (top-level keys
   like `"prompt"`, `"images"`), never wrapped in `{ "data": ... }`.
 - **Saving to Label Studio (only when the user asks).** Keep authoring and validation local by default; do not
   upload, sync, or publish to a Label Studio server unless the user explicitly asks to save the interface. When
