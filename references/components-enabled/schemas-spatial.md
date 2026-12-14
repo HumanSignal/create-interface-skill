@@ -89,6 +89,8 @@ Do **not** use `type: "choices"` with `value: { choices: [...] }` for this patte
 
 #### Spatial per region — keypoints / image marks (`array` + `items.enum`)
 
+**With Interface Components on:** render keypoints with `window.InterfaceComponents.ImageCanvas` (`tools={["keypoint"]}`) and serialize with `window.InterfaceComponents.ImageCanvas.toImageResults` / `fromImageResults` (which provides bounded pan/zoom and drag editing automatically). Use the manual keypoint serializer below only when hand-rolling a canvas, and always clamp image panning to the canvas/viewport boundaries (never pan unbounded).
+
 Use the **spatial per region** row when the annotator places **keypoints, clicks, or boxes** on an image and each mark has a category from `items.enum`. outputSchema is still `type: "array"` + `items: { type: "string", enum: [...] }`, but `getResults` emits **one AnnotationResult per mark** with an object `value` containing numeric coordinates and the label key.
 
 ```js

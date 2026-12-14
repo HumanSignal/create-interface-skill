@@ -129,7 +129,7 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
   hidden/locked state). Do not re-implement them in the screen: a custom Delete button, local-only region state,
   or ignoring hidden state breaks the shell's panels and history. Hand-rolled polygons and closable polylines must
   also call `announceIncompleteRegion` and `subscribeDraftHistory` from `spatial-bounding` while drawing so the
-  Regions and History tabs, Undo/Redo, and Submit gate stay in sync before the shape is closed.
+  Regions and History tabs, Undo/Redo, and Submit gate stay in sync before the shape is closed. For image screens, keep panning bounded inside the canvas/viewport boundaries (use `ImageCanvas` when Interface Components are enabled, or bounded `panView(v, dx, dy, viewportRef.current, fitted.width, fitted.height)` from `spatial-bounding` on custom viewports — never add raw pointer deltas directly to pan coordinates).
 - **Compiler extraction.** The compiler turns the last parenthesized object literal into the module export. If the
   file does not end with a bare `({ default: ... })`, the editor rejects it with
   *"Module missing 'default' function export."*
