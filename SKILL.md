@@ -40,6 +40,8 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
 ```
 
 - **Follow the JSON state, Active References list, and Active Runtime Notes printed by `scripts/resolve-flags.mjs`.**
+- **Existing pre-components interfaces stay OFF by default:** `scripts/resolve-flags.mjs` inspects the working directory's `*.ls-interface.json` sidecar and existing `Screen.jsx`. When an existing pre-components interface is detected (even if the server enables `interfaces_components`), the script keeps `interfacesComponentsEnabled: false` and prints a warning so existing layout, behavior, and annotation output format are preserved. Only adopt `window.InterfaceComponents` if the user explicitly asks to migrate — confirm the impact first, rerun `scripts/resolve-flags.mjs --interfaces-components` (or set `INTERFACE_SKILL_INTERFACES_COMPONENTS=true`), and summarize what changed plus any impact on existing annotations and the output format before syncing.
+- **Switching Interface Components ON or OFF at any time:** If the user asks to enable or disable Interface Components mid-session, rerun `scripts/resolve-flags.mjs` with `--interfaces-components` (ON) or `--no-interfaces-components` (OFF), or tell the user they can set `INTERFACE_SKILL_INTERFACES_COMPONENTS=true` / `false` in their shell environment or local `.env` so the preference persists across editor restarts (including Cursor/GUI agents). When switching an existing pre-components screen ON, confirm layout/output impact first and summarize replacements before syncing.
 - When `interfacesComponentsEnabled: true`, read `references/components-enabled/<module>.md` for the 7 dual-variant base modules (`core-contract`, `spatial-bounding`, `schemas-spatial`, `example-classification`, `example-ner`, `example-audio`, `styling-a11y`), and read `references/components-contract.md` plus matching component modules.
 - When `scenariosEnabled: true`, also read `references/scenarios.md` and author `scenarios.js`.
 - When `collectionEnabled: true`, include `references/collection-upload.md` for file-submission interfaces.
@@ -112,7 +114,7 @@ node "<dir-of-this-SKILL.md>/scripts/resolve-flags.mjs"
     component helpers.
   - Only when the target server explicitly reports `interfaces_components: false` (or Interface Components were
     explicitly disabled via `--no-interfaces-components` / `INTERFACE_SKILL_INTERFACES_COMPONENTS=false`) should
-    you omit `window.InterfaceComponents` (except the always-available Data Collection surface in `collection-upload`).
+    you omit `window.InterfaceComponents` (except the Data Collection surface in `collection-upload` when `collectionEnabled: true`).
   - When the capabilities endpoint is unreachable or unconfigured (`source: "fallback"`), do **not** assume
     Interface Components are off — report the reason so the user can configure `LABEL_STUDIO_URL` and
     `LABEL_STUDIO_API_KEY` locally in their shell environment or `.env` (never ask the user to paste an API key
