@@ -1332,7 +1332,10 @@ The editor's `validateInterface()` (`interface-utils.ts`) blocks save on:
   AnswerForm, pass `partialScope={props.partialScope}` to it and
   `collectAnswerErrors(regions, FIELDS, { partialScope: context?.partialScope })`;
   a question the Screen renders itself and that is out of scope renders
-  disabled and empty.
+  disabled. It shows a value only when the results `parseResults` receives carry one with
+  `origin: "partial-lock"` (a locked parent, whose follow-ups open) or
+  `origin: "partial-majority"` (the majority answer, which opens nothing); both
+  are read-only and never saved.
   Never report a required / empty error for a field listed in
   `outputSchema.required`: the shell already reports it, so the message would be
   duplicated (FIT-3078). Use `getValidationErrors` only for rules the schema
