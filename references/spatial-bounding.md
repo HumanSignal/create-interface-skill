@@ -479,7 +479,9 @@ function zoomViewStep(view, direction, viewportEl, maxScale = VIEW_MAX_SCALE) {
 /** "Fit" preset: the fitted media box (fittedWidth x fittedHeight at scale 1) centered in the viewport. */
 function fitView(viewportEl, fittedWidth, fittedHeight) {
   const box = viewportEl?.getBoundingClientRect?.();
-  if (!box) return { ...FIT_VIEW };
+  if (!box || !(box.width > 0) || !(box.height > 0) || !(fittedWidth > 0) || !(fittedHeight > 0)) {
+    return { ...FIT_VIEW };
+  }
   return { scale: 1, x: (box.width - fittedWidth) / 2, y: (box.height - fittedHeight) / 2 };
 }
 
@@ -558,10 +560,21 @@ const viewportRef = useRef(null);
 const mediaRef = useRef(null);
 const [tool, setTool] = useState("bitmask"); // "select" | "pan" | "bitmask" | "eraser" (+ your other drawing tools)
 const [view, setView] = useState(FIT_VIEW);
+const [viewReady, setViewReady] = useState(false);
 const [spaceHeld, setSpaceHeld] = useState(false);
-// fitted = { width, height } of the image fitted into the viewport at scale 1 (contain); natural = image size.
+// fitted = { width, height } of the media fitted into the measured viewport at scale 1 (contain); natural = media size.
+// Keep fitted at { width: 0, height: 0 } until both natural and viewport dimensions are > 0 (never clamp 0x0 to a min px).
 const maxScale = maxViewScale(natural.width, fitted.width);
-useEffect(() => setView(fitView(viewportRef.current, fitted.width, fitted.height)), [fitted.width, fitted.height]);
+// Measure and center before paint (React.useLayoutEffect) so remounts (e.g. switching annotation tabs)
+// never flash the document or image in the top-left corner at an unmeasured size.
+React.useLayoutEffect(() => {
+  if (!(fitted.width > 0) || !(fitted.height > 0)) {
+    setViewReady(false);
+    return;
+  }
+  setView(fitView(viewportRef.current, fitted.width, fitted.height));
+  setViewReady(true);
+}, [fitted.width, fitted.height]);
 
 useEffect(() => {
   // Space belongs to text fields and to focused buttons / checkboxes / options (keyboard activation).
@@ -673,12 +686,13 @@ function onViewportPointerDown(e) {
 <div ref={viewportRef} onPointerDownCapture={onViewportPointerDownCapture} onPointerDown={onViewportPointerDown}
   style={{ position: "relative", overflow: "hidden", flex: 1, cursor: tool === "pan" || spaceHeld ? "grab" : undefined }}>
   <div ref={mediaRef} data-shell-layout-epoch={`${view.scale}:${view.x}:${view.y}`}
-    style={{ ...viewTransformStyle(view), width: fitted.width, height: fitted.height }}>
+    style={{ ...viewTransformStyle(view), width: fitted.width, height: fitted.height, visibility: viewReady ? "visible" : "hidden" }}>
     {/* <img>, mask <canvas> (width/height = natural size, CSS size 100%), data-region-id overlays */}
   </div>
 </div>
 ```
 
+- **Measure and center before paint (FIT-4006):** measure the viewport and run `fitView` inside `React.useLayoutEffect` (not `useEffect`), keep `fitted` at `{ width: 0, height: 0 }` until both natural media dimensions and viewport dimensions are `> 0` (never clamp an unmeasured `0×0` viewport with a fallback minimum like `Math.max(100, width - pad)`), and keep the media box `visibility: "hidden"` until `viewReady` is true so switching annotation tabs never flickers the page or image at the wrong zoom or corner.
 - Map every pointer event with `clientToNatural(mediaRef.current, …)` (or the point-editing `toPercentIn(mediaRef.current, …)`). `getBoundingClientRect()` already includes the zoom and pan, so never divide by the un-zoomed fitted size — strokes would land in the wrong place after zooming.
 - Pan runs in the capture phase and stops propagation, so a shape under the pointer never drags while panning. Give every shape / handle that has its own `onPointerDown` the `data-point-edit` attribute so the viewport skips it (no double select, no stroke on a shape).
 - **Keep panning bounded inside the viewport (FIT-3939):** always pass `viewportRef.current, fitted.width, fitted.height` to `panView` (never add unbounded `dx` / `dy` directly to `view.x` / `view.y`) so the image cannot be dragged outside the canvas boundaries.
