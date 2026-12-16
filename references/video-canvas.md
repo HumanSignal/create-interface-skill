@@ -18,7 +18,13 @@ Props: `src`, `frameRate`, `regions`, `selectedRegionIds`, `onAddRegion`, `onUpd
 - `Timeline`, `ObjectTimeline` and `ActivityTimeline` accept `showEditors` (default false). Numeric editing belongs in `VideoCanvas.Info`; pass true only to opt into inline editors. Use root `showInfo` for a standalone default layout with Info; integrated shells render their InfoViewer. Rows, scrubbing, keyframe controls and activity-range dragging remain available with the existing read-only/lock guards. All object types use passive presence lines without drag/resize handles. Newly drawn boxes and vectors span the full video, with samples at frame 1 and the drawing frame. Vector keyframe controls add/remove samples and toggle visibility between keys. Mask keyframes copy/delete explicit painted frames without interpolation; interval visibility is disabled for masks. The final vector/mask sample is protected. This prop belongs to the compound timeline members, not the VideoCanvas root.
 - `activeLabels` labels newly drawn objects; `activeTimelineLabels` labels newly created activity ranges. Bind these to separate LabelPicker selections. Omitting `activeTimelineLabels` falls back to `activeLabels` for existing Screens; passing an empty array explicitly creates unlabeled ranges.
 
-Playback and precise editing:
+### Add or repair player controls
+
+- For a new VideoVector screen, use the example below. For an existing screen, keep the task video, temporal binding and drawing tools. Add `showStop` to the same `<VideoCanvas>` root when Stop is requested. Play/Pause preserves position. Stop pauses and returns to frame 1.
+- The default layout includes playback unless `showToolbar={false}`. Custom children replace that layout. Use one self-closing `<VideoCanvas.Stage />` for the picture and transport. Children of Stage replace its video viewport. For a custom `<VideoCanvas.Viewport />`, place one `<VideoCanvas.Transport />` beside it under the same root. `PlaybackControls` alone only provides navigation.
+- In preview, check that Play advances the frame, Stop resets it and Next advances one frame. Keep the player mounted while metadata loads so the video can supply the timebase.
+
+### Precise editing
 - `VideoCanvas.FrameInput` seeks to a 1-based frame with Enter/blur; Escape cancels. `VideoCanvas.PlaybackControls` adds first/last, configurable `frameHop` steps and selected-activity looping. Alt+arrows hop; Home/End seek to limits.
 - `playSelectionOnly` defaults to true: selected activity ranges define an inclusive playback envelope (gaps play). Playback starts within that range, stops on its last frame, or repeats with `loopSelection`. Supply `onLoopSelectionChange` for controlled loop state. No selection means full-video playback.
 - `VideoCanvas.RangeEditor` edits selected activity start/end frames and displays inclusive duration. It supports individual imported ranges and respects locked/read-only regions.
@@ -146,6 +152,7 @@ function VideoVectorScreen(props) {
       activeLabels={activeLabels}
       fromName="vectors"
       toName="video"
+      showStop
       readOnly={props.readOnly}
       hotkeys={props.hotkeys}
       mutationRevision={props.mutationRevision}
