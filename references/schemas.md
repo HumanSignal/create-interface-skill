@@ -133,6 +133,8 @@ Rules:
 
 Use `dependsOn` when a field should only be filled based on another field's value. The Prompter tells the LLM to set the field to null when the condition doesn't match.
 
+Saving an annotation or prediction refuses an answer to such a field when its parent is answered with a value that doesn't trigger it (per region for per-region answers), so `getResults` must leave those answers out.
+
 Structure:
 ```js
 outputSchema: {
